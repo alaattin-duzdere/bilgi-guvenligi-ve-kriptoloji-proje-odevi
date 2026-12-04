@@ -1,4 +1,4 @@
-package tr.edu.ktu.securechat.codec;
+package securechat.codec;
 
 public interface Codec {
 
