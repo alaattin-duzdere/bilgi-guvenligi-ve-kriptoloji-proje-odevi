@@ -9,6 +9,6 @@ public final class NetworkConstants {
     public static final int DEFAULT_PORT = 5000;
 
     public static final int AES_KEY_SIZE_BYTES = 16; // 128-bit
-    public static final int AES_IV_SIZE_BYTES = 16;  // 128-bit IV
+    public static final int AES_IV_SIZE_BYTES = 12;  // 128-bit IV
     public static final int DEFAULT_CHUNK_SIZE_BYTES = 1024; // 1 KB
 }

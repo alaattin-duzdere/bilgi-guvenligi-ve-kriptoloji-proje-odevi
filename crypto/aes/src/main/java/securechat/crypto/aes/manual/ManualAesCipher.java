@@ -2,10 +2,11 @@ package securechat.crypto.aes.manual;
 
 import securechat.crypto.AesCipher;
 import java.util.Arrays;
+import securechat.constant.NetworkConstants;
 import static securechat.crypto.aes.manual.Aes128Block.BLOCK_SIZE;
 
 public final class ManualAesCipher implements AesCipher {
-    private static final int IV_SIZE = 12;
+    private static final int IV_SIZE = NetworkConstants.AES_IV_SIZE_BYTES;;
     private static final int TAG_SIZE = 16;
 
     @Override
