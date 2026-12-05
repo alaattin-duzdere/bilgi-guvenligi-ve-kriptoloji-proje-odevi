@@ -2,6 +2,7 @@ package securechat.protocol;
 
 public enum MessageType {
     HELLO,
+    WELCOME,
     KEY_EXCHANGE_INIT,
     KEY_EXCHANGE_RESPONSE,
     KEY_EXCHANGE_COMPLETE,
