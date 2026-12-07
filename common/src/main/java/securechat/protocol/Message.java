@@ -12,6 +12,7 @@ public class Message implements Serializable {
     private CommunicationMode mode;
     private KeyExchangeMethod kexMethod;
     private String senderId;
+    private String senderName;
     private String receiverId;
     private byte[] iv;
     private byte[] payload;
@@ -58,9 +59,13 @@ public class Message implements Serializable {
         return senderId;
     }
 
+    public String getSenderName() { return senderName; }
+
     public void setSenderId(String senderId) {
         this.senderId = senderId;
     }
+
+    public void setSenderName(String senderName) { this.senderName = senderName; }
 
     public String getReceiverId() {
         return receiverId;
@@ -101,6 +106,7 @@ public class Message implements Serializable {
                 ", mode=" + mode +
                 ", kexMethod=" + kexMethod +
                 ", senderId='" + senderId + '\'' +
+                ", senderName='" + senderName + '\'' +
                 ", receiverId='" + receiverId + '\'' +
                 ", payloadLen=" + (payload != null ? payload.length : 0) +
                 ", timestamp=" + timestamp +
