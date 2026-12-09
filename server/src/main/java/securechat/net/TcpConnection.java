@@ -10,6 +10,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.Socket;
 import java.net.SocketAddress;
+import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -32,6 +33,11 @@ final class TcpConnection implements Connection {
     @Override public String id() { return id; }
 
     @Override public SocketAddress remoteAddress() { return socket.getRemoteSocketAddress(); }
+
+    @Override
+    public void setReadTimeout(Duration timeout) throws IOException {
+        socket.setSoTimeout(Math.toIntExact(timeout.toMillis())); // 0 = sınırsız
+    }
 
     @Override
     public Optional<byte[]> receive() throws IOException {
