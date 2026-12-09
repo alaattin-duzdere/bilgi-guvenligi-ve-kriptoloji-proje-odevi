@@ -2,6 +2,9 @@ package securechat.handler;
 
 import securechat.codec.Codec;
 import securechat.codec.CodecException;
+import securechat.crypto.CommunicationMode;
+import securechat.handshake.Handshake;
+import securechat.handshake.HandshakeException;
 import securechat.protocol.ErrorCode;
 import securechat.protocol.HelloPayload;
 import securechat.protocol.Message;
@@ -17,7 +20,9 @@ import securechat.session.Session;
 import securechat.session.SessionListener;
 import securechat.session.SessionRegistry;
 
+import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -35,10 +40,13 @@ public final class SessionHandler implements ConnectionHandler {
     private final SessionRegistry registry;
     private final MessageDispatcher dispatcher;
     private final List<SessionListener> listeners;
+    private final Map<CommunicationMode, Handshake> handshakes;
+    private final Duration openTimeout;
 
     public SessionHandler(ChannelFactory channels, Codec codec, ServerMessages serverMessages,
                           ClientIdGenerator ids, SessionRegistry registry,
-                          MessageDispatcher dispatcher, List<SessionListener> listeners) {
+                          MessageDispatcher dispatcher, List<SessionListener> listeners,
+                          Map<CommunicationMode, Handshake> handshakes, Duration openTimeout) {
         this.channels = channels;
         this.codec = codec;
         this.serverMessages = serverMessages;
@@ -46,6 +54,8 @@ public final class SessionHandler implements ConnectionHandler {
         this.registry = registry;
         this.dispatcher = dispatcher;
         this.listeners = List.copyOf(listeners);
+        this.handshakes = Map.copyOf(handshakes);
+        this.openTimeout = openTimeout;
     }
 
     @Override
@@ -73,8 +83,10 @@ public final class SessionHandler implements ConnectionHandler {
         }
     }
 
-    /** HELLO'yu doğrular, kimlik atar, WELCOME gönderir, kaydeder. Başarısızsa null döner. */
+    /** HELLO'yu doğrular, el sıkışmayı yürütür, WELCOME gönderir, kaydeder. Başarısızsa null döner. */
     private Session openSession(Connection connection, MessageChannel channel) throws Exception {
+        connection.setReadTimeout(openTimeout);
+
         Optional<Message> first = channel.receive();
         if (first.isEmpty()) {
             return null;
@@ -82,8 +94,7 @@ public final class SessionHandler implements ConnectionHandler {
 
         Message hello = first.get();
         if (hello.getType() != MessageType.HELLO) {
-            channel.send(serverMessages.error(null, ErrorCode.PROTOCOL_VIOLATION,
-                    "İlk mesaj HELLO olmalı"));
+            channel.send(serverMessages.error(null, ErrorCode.PROTOCOL_VIOLATION, "İlk mesaj HELLO olmalı"));
             return null;
         }
 
@@ -95,12 +106,27 @@ public final class SessionHandler implements ConnectionHandler {
             return null;
         }
 
+        Handshake handshake = (hello.getMode() == null) ? null : handshakes.get(hello.getMode());
+        if (handshake == null) {
+            channel.send(serverMessages.error(null, ErrorCode.PROTOCOL_VIOLATION,
+                    "HELLO'da geçerli bir iletişim modu bulunmalı"));
+            return null;
+        }
+
         String clientId = ids.next();
         Session session = new Session(clientId, normalize(payload.displayName(), clientId),
                 connection.id(), channel);
 
-        channel.send(serverMessages.welcome(session));    // önce haber ver
-        registry.register(session);                       // sonra "bağlı" say
+        try {
+            handshake.perform(session, hello);
+        } catch (HandshakeException e) {
+            channel.send(serverMessages.error(clientId, e.code(), e.getMessage()));
+            return null;
+        }
+
+        connection.setReadTimeout(Duration.ZERO);              // artık boşta beklemek normal
+        session.send(serverMessages.welcome(session));
+        registry.register(session);
         return session;
     }
 
