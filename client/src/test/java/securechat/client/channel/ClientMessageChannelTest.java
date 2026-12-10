@@ -72,8 +72,13 @@ class ClientMessageChannelTest {
 
                 channel.send(sent);
 
-                Message received =
-                        channel.receive().orElseThrow();
+                var response = channel.receive();
+
+                serverTask.get();
+
+                Message received = response.orElseThrow(
+                        () -> new AssertionError("Sunucudan yanıt alınamadı")
+                );
 
                 assertEquals(sent.getType(), received.getType());
                 assertEquals(sent.getMode(), received.getMode());
