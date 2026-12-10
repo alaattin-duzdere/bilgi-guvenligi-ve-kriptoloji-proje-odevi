@@ -1,6 +1,7 @@
 package securechat.crypto.aes.manual;
 
 import java.util.HexFormat;
+import securechat.constant.NetworkConstants;
 
 final class Aes128Block {
     static final int BLOCK_SIZE = 16;
@@ -28,7 +29,7 @@ final class Aes128Block {
     private final byte[] roundKeys = new byte[BLOCK_SIZE * (ROUNDS + 1)];
 
     Aes128Block(byte[] key) {
-        if (key.length != BLOCK_SIZE) {
+        if (key.length != NetworkConstants.AES_KEY_SIZE_BYTES) {
             throw new IllegalArgumentException("AES-128 anahtarı 16 bayt olmalı");
         }
 

@@ -6,8 +6,8 @@ import securechat.constant.NetworkConstants;
 import static securechat.crypto.aes.manual.Aes128Block.BLOCK_SIZE;
 
 public final class ManualAesCipher implements AesCipher {
-    private static final int IV_SIZE = NetworkConstants.AES_IV_SIZE_BYTES;;
-    private static final int TAG_SIZE = 16;
+    private static final int IV_SIZE = NetworkConstants.AES_IV_SIZE_BYTES;
+    private static final int TAG_SIZE = NetworkConstants.AES_TAG_SIZE_BYTES;
 
     @Override
     public byte[] encrypt(byte[] plaintext, byte[] key, byte[] iv) {
