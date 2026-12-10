@@ -11,8 +11,8 @@ import java.util.List;
 public final class JavaSerializationCodec implements Codec {
 
     public static final List<String> DEFAULT_ALLOWED = List.of(
-            "tr.edu.ktu.securechat.protocol.*",
-            "tr.edu.ktu.securechat.crypto.*",
+            "securechat.protocol.*",
+            "securechat.crypto.*",
             "java.lang.Enum",
             "java.lang.String");
 
