@@ -27,6 +27,11 @@
             <artifactId>kex</artifactId>
             <version>1.0-SNAPSHOT</version>
         </dependency>
+        <dependency>
+            <groupId>securechat</groupId>
+            <artifactId>aes</artifactId>
+            <version>1.0-SNAPSHOT</version>
+        </dependency>
     </dependencies>
 
 </project>

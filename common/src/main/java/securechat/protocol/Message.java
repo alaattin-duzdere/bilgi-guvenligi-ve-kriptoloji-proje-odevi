@@ -31,6 +31,20 @@ public class Message implements Serializable {
         this.payload = payload;
     }
 
+    public Message copy() {
+        Message c = new Message();
+        c.type = type;
+        c.mode = mode;
+        c.kexMethod = kexMethod;
+        c.senderId = senderId;
+        c.senderName = senderName;
+        c.receiverId = receiverId;
+        c.iv = iv;
+        c.payload = payload;
+        c.timestamp = timestamp;
+        return c;
+    }
+
     public MessageType getType() {
         return type;
     }
