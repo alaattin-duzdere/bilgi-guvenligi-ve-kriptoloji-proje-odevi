@@ -1,16 +1,21 @@
 package securechat.crypto.kex;
 
 import org.junit.jupiter.api.Test;
+import securechat.constant.NetworkConstants;
 
 import java.security.AlgorithmParameters;
+import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
 import java.security.interfaces.ECPublicKey;
 import java.security.spec.ECGenParameterSpec;
 import java.security.spec.ECParameterSpec;
 import java.security.spec.X509EncodedKeySpec;
+import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class EcdhKeyExchangeTest {
 
@@ -31,7 +36,28 @@ class EcdhKeyExchangeTest {
         byte[] serverKey = server.serverDeriveKey(clientPublicKey);
         byte[] clientKey = client.getClientSharedKey();
 
-        assertEquals(16, clientKey.length);
+        assertEquals(NetworkConstants.AES_KEY_SIZE_BYTES, clientKey.length);
         assertArrayEquals(clientKey, serverKey);
+    }
+
+    @Test
+    void rejectsMalformedPublicKeyAndEnforcesLifecycle() throws Exception {
+        EcdhKeyExchange uninitialized = new EcdhKeyExchange();
+        assertThrows(IllegalStateException.class, () -> uninitialized.serverDeriveKey(new byte[]{1}));
+        assertThrows(IllegalStateException.class, uninitialized::getClientSharedKey);
+        assertThrows(GeneralSecurityException.class, () -> uninitialized.clientInitiate(new byte[]{1, 2, 3}));
+
+        EcdhKeyExchange server = new EcdhKeyExchange();
+        byte[] pub = server.serverGeneratePublicKey();
+
+        EcdhKeyExchange firstClient = new EcdhKeyExchange();
+        firstClient.clientInitiate(pub);
+        byte[] copy = firstClient.getClientSharedKey();
+        copy[0] ^= (byte) 0xff;
+        assertFalse(Arrays.equals(copy, firstClient.getClientSharedKey()));
+
+        EcdhKeyExchange secondClient = new EcdhKeyExchange();
+        secondClient.clientInitiate(pub);
+        assertFalse(Arrays.equals(firstClient.getClientSharedKey(), secondClient.getClientSharedKey()));
     }
 }
