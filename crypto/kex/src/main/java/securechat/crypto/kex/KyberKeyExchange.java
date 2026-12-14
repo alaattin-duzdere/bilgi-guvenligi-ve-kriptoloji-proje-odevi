@@ -1,8 +1,9 @@
 package securechat.crypto.kex;
 
+import org.bouncycastle.jce.provider.BouncyCastleProvider;
+import securechat.constant.NetworkConstants;
 import securechat.crypto.KeyExchange;
 import securechat.crypto.KeyExchangeMethod;
-import org.bouncycastle.jce.provider.BouncyCastleProvider;
 
 import javax.crypto.KEM;
 import java.security.KeyFactory;
@@ -15,14 +16,16 @@ import java.util.Arrays;
 
 public class KyberKeyExchange implements KeyExchange {
 
-    private byte[] clientSharedKey;
-    private KeyPair serverKeyPair;
+    private static final String ALGORITHM = "ML-KEM-768";
 
-    public KyberKeyExchange() {
+    static {
         if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
             Security.addProvider(new BouncyCastleProvider());
         }
     }
+
+    private byte[] clientSharedKey;
+    private KeyPair serverKeyPair;
 
     @Override
     public KeyExchangeMethod getMethod() {
@@ -31,7 +34,7 @@ public class KyberKeyExchange implements KeyExchange {
 
     @Override
     public byte[] serverGeneratePublicKey() throws Exception {
-        KeyPairGenerator keyGen = KeyPairGenerator.getInstance("ML-KEM-768", BouncyCastleProvider.PROVIDER_NAME);
+        KeyPairGenerator keyGen = KeyPairGenerator.getInstance(ALGORITHM, BouncyCastleProvider.PROVIDER_NAME);
         this.serverKeyPair = keyGen.generateKeyPair();
 
         return this.serverKeyPair.getPublic().getEncoded();
@@ -39,32 +42,49 @@ public class KyberKeyExchange implements KeyExchange {
 
     @Override
     public byte[] clientInitiate(byte[] serverPublicKeyBytes) throws Exception {
-        KeyFactory keyFactory = KeyFactory.getInstance("ML-KEM-768", BouncyCastleProvider.PROVIDER_NAME);
+        if (serverPublicKeyBytes == null || serverPublicKeyBytes.length == 0) {
+            throw new IllegalArgumentException("Sunucu açık anahtarı boş olamaz");
+        }
+
+        KeyFactory keyFactory = KeyFactory.getInstance(ALGORITHM, BouncyCastleProvider.PROVIDER_NAME);
         X509EncodedKeySpec keySpec = new X509EncodedKeySpec(serverPublicKeyBytes);
         PublicKey serverPublicKey = keyFactory.generatePublic(keySpec);
 
-        KEM kem = KEM.getInstance("ML-KEM-768", BouncyCastleProvider.PROVIDER_NAME);
+        KEM kem = KEM.getInstance(ALGORITHM, BouncyCastleProvider.PROVIDER_NAME);
         KEM.Encapsulator encapsulator = kem.newEncapsulator(serverPublicKey);
         KEM.Encapsulated encapsulated = encapsulator.encapsulate();
 
         byte[] sharedSecret = encapsulated.key().getEncoded();
-        this.clientSharedKey = Arrays.copyOfRange(sharedSecret, 0, 16);
+        this.clientSharedKey = Arrays.copyOf(sharedSecret, NetworkConstants.AES_KEY_SIZE_BYTES);
+        Arrays.fill(sharedSecret, (byte) 0);
 
         return encapsulated.encapsulation();
     }
 
     @Override
     public byte[] serverDeriveKey(byte[] clientPayload) throws Exception {
-        KEM kem = KEM.getInstance("ML-KEM-768", BouncyCastleProvider.PROVIDER_NAME);
-        KEM.Decapsulator decapsulator = kem.newDecapsulator(this.serverKeyPair.getPrivate());
-        
-        byte[] sharedSecret = decapsulator.decapsulate(clientPayload).getEncoded();
+        if (this.serverKeyPair == null) {
+            throw new IllegalStateException("Sunucu anahtar çifti henüz üretilmedi");
+        }
+        if (clientPayload == null || clientPayload.length == 0) {
+            throw new IllegalArgumentException("İstemci anahtar verisi boş olamaz");
+        }
 
-        return Arrays.copyOfRange(sharedSecret, 0, 16);
+        KEM kem = KEM.getInstance(ALGORITHM, BouncyCastleProvider.PROVIDER_NAME);
+        KEM.Decapsulator decapsulator = kem.newDecapsulator(this.serverKeyPair.getPrivate());
+
+        byte[] sharedSecret = decapsulator.decapsulate(clientPayload).getEncoded();
+        byte[] aesKey = Arrays.copyOf(sharedSecret, NetworkConstants.AES_KEY_SIZE_BYTES);
+        Arrays.fill(sharedSecret, (byte) 0);
+
+        return aesKey;
     }
 
     @Override
     public byte[] getClientSharedKey() {
-        return this.clientSharedKey;
+        if (this.clientSharedKey == null) {
+            throw new IllegalStateException("İstemci ortak anahtarı henüz oluşturulmadı");
+        }
+        return this.clientSharedKey.clone();
     }
 }
