@@ -165,6 +165,23 @@ public final class ClientSessionManager implements AutoCloseable{
         );
     }
 
+    private void ensureConnected() {
+        if (state != SessionState.CONNECTED || !channel.isOpen()) {
+            throw new IllegalStateException("Sunucuya bağlı değil");
+        }
+    }
+
+    public void send(Message message) throws IOException {
+        ensureConnected();
+        Objects.requireNonNull(message);
+        channel.send(message);
+    }
+
+    public Optional<Message> receive() throws IOException {
+        ensureConnected();
+        return channel.receive();
+    }
+
     public SessionState getState() {
         return state;
     }
