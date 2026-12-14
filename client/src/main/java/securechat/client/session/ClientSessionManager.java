@@ -12,6 +12,9 @@ import securechat.protocol.MessageType;
 import securechat.crypto.CommunicationMode;
 import securechat.client.handshake.ClientHandshake;
 import securechat.crypto.KeyExchangeMethod;
+import securechat.client.channel.MessageSender;
+import securechat.client.channel.MessageReceiver;
+import securechat.client.channel.SessionMessageChannel;
 
 import java.util.Map;
 import java.io.IOException;
@@ -23,10 +26,11 @@ public final class ClientSessionManager implements AutoCloseable{
     private final TcpClient client;
     private final Codec codec;
     private final Map<CommunicationMode, ClientHandshake> handshakes;
-    private MessageChannel channel;
 
-    private SessionState state = SessionState.DISCONNECTED;
-    private ClientSession session;
+    private volatile MessageChannel channel;
+    private final SessionMessageChannel messaging;
+    private volatile SessionState state = SessionState.DISCONNECTED;
+    private volatile ClientSession session;
 
     public ClientSessionManager(
             TcpClient client,
@@ -37,6 +41,10 @@ public final class ClientSessionManager implements AutoCloseable{
         this.codec = Objects.requireNonNull(codec);
         this.handshakes = Map.copyOf(handshakes);
         this.channel = new PlainMessageChannel(client, codec);
+
+        this.messaging = new SessionMessageChannel(
+                this::getActiveChannel
+        );
     }
 
     public ClientSession connect(
@@ -165,21 +173,22 @@ public final class ClientSessionManager implements AutoCloseable{
         );
     }
 
-    private void ensureConnected() {
-        if (state != SessionState.CONNECTED || !channel.isOpen()) {
-            throw new IllegalStateException("Sunucuya bağlı değil");
+    private MessageChannel getActiveChannel() {
+        if (state != SessionState.CONNECTED) {
+            throw new IllegalStateException(
+                    "Aktif oturum bulunamadı"
+            );
         }
+
+        return channel;
     }
 
-    public void send(Message message) throws IOException {
-        ensureConnected();
-        Objects.requireNonNull(message);
-        channel.send(message);
+    public MessageSender getMessageSender() {
+        return messaging;
     }
 
-    public Optional<Message> receive() throws IOException {
-        ensureConnected();
-        return channel.receive();
+    public MessageReceiver getMessageReceiver() {
+        return messaging;
     }
 
     public SessionState getState() {
