@@ -190,7 +190,7 @@ class ClientSessionManagerTest {
                     "Merhaba"
             );
 
-            manager.send(outgoing);
+            manager.getMessageSender().send(outgoing);
 
             Message received = serverTask.get();
 
@@ -231,7 +231,7 @@ class ClientSessionManagerTest {
 
             connect(manager, server);
 
-            Message received = manager.receive().orElseThrow();
+            Message received = manager.getMessageReceiver().receive().orElseThrow();
 
             serverTask.get();
 
@@ -263,7 +263,7 @@ class ClientSessionManagerTest {
 
             assertThrows(
                     IllegalStateException.class,
-                    () -> manager.send(message)
+                    () -> manager.getMessageSender().send(message)
             );
 
             assertEquals(SessionState.DISCONNECTED, manager.getState());
@@ -277,7 +277,7 @@ class ClientSessionManagerTest {
 
             assertThrows(
                     IllegalStateException.class,
-                    manager::receive
+                    manager.getMessageReceiver()::receive
             );
 
             assertEquals(SessionState.DISCONNECTED, manager.getState());
@@ -305,7 +305,7 @@ class ClientSessionManagerTest {
 
             assertThrows(
                     NullPointerException.class,
-                    () -> manager.send(null)
+                    () -> manager.getMessageSender().send(null)
             );
 
             assertEquals(SessionState.CONNECTED, manager.getState());
@@ -331,7 +331,7 @@ class ClientSessionManagerTest {
 
             serverTask.get();
 
-            assertTrue(manager.receive().isEmpty());
+            assertTrue(manager.getMessageReceiver().receive().isEmpty());
         }
     }
 
@@ -364,12 +364,12 @@ class ClientSessionManagerTest {
 
             assertThrows(
                     IllegalStateException.class,
-                    () -> manager.send(message)
+                    () -> manager.getMessageSender().send(message)
             );
 
             assertThrows(
                     IllegalStateException.class,
-                    manager::receive
+                    manager.getMessageReceiver()::receive
             );
 
             assertEquals(SessionState.DISCONNECTED, manager.getState());
