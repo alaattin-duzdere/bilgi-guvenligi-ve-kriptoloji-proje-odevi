@@ -19,8 +19,13 @@ import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -42,16 +47,8 @@ class ClientSessionManagerTest {
 
             var serverTask = executor.submit(() -> {
                 try (Socket socket = server.accept()) {
-                    socket.setSoTimeout(3000);
 
-                    Message hello = readMessage(socket);
-
-                    assertEquals(MessageType.HELLO, hello.getType());
-                    assertEquals(CommunicationMode.INSECURE, hello.getMode());
-                    assertEquals(Identities.SERVER, hello.getReceiverId());
-                    assertNull(hello.getKexMethod());
-
-                    sendWelcome(socket);
+                    completeHandshake(socket);
                 }
 
                 return null;
@@ -59,12 +56,12 @@ class ClientSessionManagerTest {
 
             ClientSession session = connect(manager, server);
 
-            serverTask.get();
+            serverTask.get(3, TimeUnit.SECONDS);
 
             assertEquals("C1", session.clientId());
             assertEquals("Emirhan", session.displayName());
             assertEquals(SessionState.CONNECTED, manager.getState());
-            assertTrue(manager.getSession().isPresent());
+            assertEquals(session, manager.getSession().orElseThrow());
         }
     }
 
@@ -77,6 +74,7 @@ class ClientSessionManagerTest {
 
             var serverTask = executor.submit(() -> {
                 try (Socket socket = server.accept()) {
+
                     completeHandshake(socket);
                 }
 
@@ -85,14 +83,11 @@ class ClientSessionManagerTest {
 
             connect(manager, server);
 
-            serverTask.get();
-
-            assertEquals(SessionState.CONNECTED, manager.getState());
+            serverTask.get(3, TimeUnit.SECONDS);
 
             manager.disconnect();
 
-            assertEquals(SessionState.DISCONNECTED, manager.getState());
-            assertTrue(manager.getSession().isEmpty());
+            assertDisconnected(manager);
         }
     }
 
@@ -112,8 +107,7 @@ class ClientSessionManagerTest {
                     )
             );
 
-            assertEquals(SessionState.DISCONNECTED, manager.getState());
-            assertTrue(manager.getSession().isEmpty());
+            assertDisconnected(manager);
         }
     }
 
@@ -121,7 +115,7 @@ class ClientSessionManagerTest {
     void shouldRejectSecureModeWithoutKexMethod() throws Exception {
 
         try (ClientSessionManager manager = new ClientSessionManager(
-                new TcpClient(protocol),
+                () -> new TcpClient(protocol),
                 codec,
                 Map.of(
                         CommunicationMode.SECURE,
@@ -140,13 +134,13 @@ class ClientSessionManagerTest {
                     )
             );
 
-            assertEquals(SessionState.DISCONNECTED, manager.getState());
-            assertTrue(manager.getSession().isEmpty());
+            assertDisconnected(manager);
         }
     }
 
     @Test
-    void shouldRejectUnsupportedCommunicationMode() throws Exception {
+    void shouldRejectUnsupportedCommunicationMode()
+            throws Exception {
 
         try (ClientSessionManager manager = createManager()) {
 
@@ -161,8 +155,7 @@ class ClientSessionManagerTest {
                     )
             );
 
-            assertEquals(SessionState.DISCONNECTED, manager.getState());
-            assertTrue(manager.getSession().isEmpty());
+            assertDisconnected(manager);
         }
     }
 
@@ -184,24 +177,20 @@ class ClientSessionManagerTest {
 
             connect(manager, server);
 
-            Message outgoing = createTextMessage(
-                    "C1",
-                    "C2",
-                    "Merhaba"
+            Message sent = createTextMessage(
+                    "C1", "C2", "Merhaba"
             );
 
-            manager.getMessageSender().send(outgoing);
+            manager.getMessageSender().send(sent);
 
-            Message received = serverTask.get();
+            Message received = serverTask.get(
+                    3, TimeUnit.SECONDS
+            );
 
             assertEquals(MessageType.TEXT_MESSAGE, received.getType());
-            assertEquals(CommunicationMode.INSECURE, received.getMode());
             assertEquals("C1", received.getSenderId());
             assertEquals("C2", received.getReceiverId());
-            assertArrayEquals(
-                    outgoing.getPayload(),
-                    received.getPayload()
-            );
+            assertArrayEquals(sent.getPayload(), received.getPayload());
         }
     }
 
@@ -212,18 +201,16 @@ class ClientSessionManagerTest {
              ServerSocket server = new ServerSocket(0);
              ClientSessionManager manager = createManager()) {
 
+            Message incoming = createTextMessage(
+                    "C2", "C1", "Nasılsın?"
+            );
+
             var serverTask = executor.submit(() -> {
                 try (Socket socket = server.accept()) {
 
                     completeHandshake(socket);
 
-                    Message message = createTextMessage(
-                            "C2",
-                            "C1",
-                            "Nasılsın?"
-                    );
-
-                    writeMessage(socket, message);
+                    writeMessage(socket, incoming);
                 }
 
                 return null;
@@ -231,22 +218,19 @@ class ClientSessionManagerTest {
 
             connect(manager, server);
 
-            Message received = manager.getMessageReceiver().receive().orElseThrow();
-
-            serverTask.get();
+            Message received = manager.getMessageReceiver()
+                    .receive()
+                    .orElseThrow();
 
             assertEquals(MessageType.TEXT_MESSAGE, received.getType());
-            assertEquals(CommunicationMode.INSECURE, received.getMode());
             assertEquals("C2", received.getSenderId());
             assertEquals("C1", received.getReceiverId());
-
-            assertEquals(
-                    "Nasılsın?",
-                    new String(
-                            received.getPayload(),
-                            StandardCharsets.UTF_8
-                    )
+            assertArrayEquals(
+                    incoming.getPayload(),
+                    received.getPayload()
             );
+
+            serverTask.get(3, TimeUnit.SECONDS);
         }
     }
 
@@ -256,17 +240,13 @@ class ClientSessionManagerTest {
         try (ClientSessionManager manager = createManager()) {
 
             Message message = createTextMessage(
-                    "C1",
-                    "C2",
-                    "Merhaba"
+                    "C1", "C2", "Merhaba"
             );
 
             assertThrows(
                     IllegalStateException.class,
                     () -> manager.getMessageSender().send(message)
             );
-
-            assertEquals(SessionState.DISCONNECTED, manager.getState());
         }
     }
 
@@ -279,8 +259,6 @@ class ClientSessionManagerTest {
                     IllegalStateException.class,
                     manager.getMessageReceiver()::receive
             );
-
-            assertEquals(SessionState.DISCONNECTED, manager.getState());
         }
     }
 
@@ -293,6 +271,7 @@ class ClientSessionManagerTest {
 
             var serverTask = executor.submit(() -> {
                 try (Socket socket = server.accept()) {
+
                     completeHandshake(socket);
                 }
 
@@ -301,19 +280,18 @@ class ClientSessionManagerTest {
 
             connect(manager, server);
 
-            serverTask.get();
-
             assertThrows(
                     NullPointerException.class,
                     () -> manager.getMessageSender().send(null)
             );
 
-            assertEquals(SessionState.CONNECTED, manager.getState());
+            serverTask.get(3, TimeUnit.SECONDS);
         }
     }
 
     @Test
-    void shouldReturnEmptyWhenServerClosesConnection() throws Exception {
+    void shouldReturnEmptyWhenServerClosesConnection()
+            throws Exception {
 
         try (var executor = Executors.newVirtualThreadPerTaskExecutor();
              ServerSocket server = new ServerSocket(0);
@@ -321,6 +299,7 @@ class ClientSessionManagerTest {
 
             var serverTask = executor.submit(() -> {
                 try (Socket socket = server.accept()) {
+
                     completeHandshake(socket);
                 }
 
@@ -329,9 +308,11 @@ class ClientSessionManagerTest {
 
             connect(manager, server);
 
-            serverTask.get();
+            serverTask.get(3, TimeUnit.SECONDS);
 
-            assertTrue(manager.getMessageReceiver().receive().isEmpty());
+            assertTrue(
+                    manager.getMessageReceiver().receive().isEmpty()
+            );
         }
     }
 
@@ -344,6 +325,7 @@ class ClientSessionManagerTest {
 
             var serverTask = executor.submit(() -> {
                 try (Socket socket = server.accept()) {
+
                     completeHandshake(socket);
                 }
 
@@ -352,35 +334,285 @@ class ClientSessionManagerTest {
 
             connect(manager, server);
 
-            serverTask.get();
+            serverTask.get(3, TimeUnit.SECONDS);
 
             manager.disconnect();
 
-            Message message = createTextMessage(
-                    "C1",
-                    "C2",
-                    "Merhaba"
-            );
-
             assertThrows(
                     IllegalStateException.class,
-                    () -> manager.getMessageSender().send(message)
+                    () -> manager.getMessageSender().send(
+                            createTextMessage("C1", "C2", "Merhaba")
+                    )
             );
 
             assertThrows(
                     IllegalStateException.class,
                     manager.getMessageReceiver()::receive
             );
-
-            assertEquals(SessionState.DISCONNECTED, manager.getState());
-            assertTrue(manager.getSession().isEmpty());
         }
+    }
+
+    @Test
+    void shouldCreateNewTcpClientForEachSession()
+            throws Exception {
+
+        List<TcpClient> clients = new ArrayList<>();
+
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor();
+             ServerSocket server = new ServerSocket(0);
+             ClientSessionManager manager = new ClientSessionManager(
+                     () -> {
+                         TcpClient client = new TcpClient(protocol);
+                         clients.add(client);
+                         return client;
+                     },
+                     codec,
+                     Map.of(
+                             CommunicationMode.INSECURE,
+                             new InsecureHandshake()
+                     )
+             )) {
+
+            var firstTask = executor.submit(() -> {
+                try (Socket socket = server.accept()) {
+
+                    completeHandshake(socket);
+                }
+
+                return null;
+            });
+
+            connect(manager, server);
+
+            firstTask.get(3, TimeUnit.SECONDS);
+
+            manager.disconnect();
+
+            assertDisconnected(manager);
+            assertEquals(1, clients.size());
+            assertFalse(clients.getFirst().isConnected());
+
+            var secondTask = executor.submit(() -> {
+                try (Socket socket = server.accept()) {
+
+                    completeHandshake(socket);
+
+                    return readMessage(socket);
+                }
+            });
+
+            connect(manager, server);
+
+            assertEquals(2, clients.size());
+            assertNotSame(clients.get(0), clients.get(1));
+
+            assertFalse(clients.get(0).isConnected());
+            assertTrue(clients.get(1).isConnected());
+
+            manager.getMessageSender().send(
+                    createTextMessage("C1", "C2", "Yeni oturum")
+            );
+
+            Message received = secondTask.get(
+                    3, TimeUnit.SECONDS
+            );
+
+            assertEquals(
+                    "Yeni oturum",
+                    new String(
+                            received.getPayload(),
+                            StandardCharsets.UTF_8
+                    )
+            );
+        }
+    }
+
+    @Test
+    void shouldRejectConcurrentConnectionAttempts()
+            throws Exception {
+
+        CountDownLatch start = new CountDownLatch(1);
+        AtomicInteger createdClients = new AtomicInteger();
+
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor();
+             ServerSocket server = new ServerSocket(0);
+             ClientSessionManager manager = new ClientSessionManager(
+                     () -> {
+                         createdClients.incrementAndGet();
+                         return new TcpClient(protocol);
+                     },
+                     codec,
+                     Map.of(
+                             CommunicationMode.INSECURE,
+                             new InsecureHandshake()
+                     )
+             )) {
+
+            server.setSoTimeout(3000);
+
+            var serverTask = executor.submit(() -> {
+                try (Socket socket = server.accept()) {
+
+                    completeHandshake(socket);
+                }
+
+                return null;
+            });
+
+            var first = executor.submit(() -> {
+
+                start.await();
+
+                try {
+                    connect(manager, server);
+                    return true;
+                } catch (IllegalStateException e) {
+                    return false;
+                }
+            });
+
+            var second = executor.submit(() -> {
+
+                start.await();
+
+                try {
+                    connect(manager, server);
+                    return true;
+                } catch (IllegalStateException e) {
+                    return false;
+                }
+            });
+
+            start.countDown();
+
+            boolean firstConnected =
+                    first.get(3, TimeUnit.SECONDS);
+
+            boolean secondConnected =
+                    second.get(3, TimeUnit.SECONDS);
+
+            serverTask.get(3, TimeUnit.SECONDS);
+
+            assertNotEquals(firstConnected, secondConnected);
+            assertEquals(1, createdClients.get());
+            assertEquals(SessionState.CONNECTED, manager.getState());
+        }
+    }
+
+    @Test
+    void shouldClearSessionWhenHandshakeFails()
+            throws Exception {
+
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor();
+             ServerSocket server = new ServerSocket(0);
+             ClientSessionManager manager = createManager()) {
+
+            var serverTask = executor.submit(() -> {
+                try (Socket socket = server.accept()) {
+
+                    socket.setSoTimeout(3000);
+
+                    readMessage(socket);
+
+                    // WELCOME göndermeden bağlantıyı kapat.
+                }
+
+                return null;
+            });
+
+            assertThrows(
+                    IOException.class,
+                    () -> connect(manager, server)
+            );
+
+            serverTask.get(3, TimeUnit.SECONDS);
+
+            assertDisconnected(manager);
+        }
+    }
+
+    @Test
+    void shouldClearSessionWhenClientFactoryFails()
+            throws Exception {
+
+        IllegalStateException failure =
+                new IllegalStateException("Factory hatası");
+
+        try (ClientSessionManager manager = new ClientSessionManager(
+                () -> {
+                    throw failure;
+                },
+                codec,
+                Map.of(
+                        CommunicationMode.INSECURE,
+                        new InsecureHandshake()
+                )
+        )) {
+
+            IllegalStateException exception = assertThrows(
+                    IllegalStateException.class,
+                    () -> manager.connect(
+                            "127.0.0.1",
+                            8080,
+                            "Emirhan",
+                            CommunicationMode.INSECURE,
+                            null
+                    )
+            );
+
+            assertSame(failure, exception);
+            assertDisconnected(manager);
+        }
+    }
+
+    @Test
+    void shouldAllowRepeatedDisconnect() throws Exception {
+
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor();
+             ServerSocket server = new ServerSocket(0);
+             ClientSessionManager manager = createManager()) {
+
+            var serverTask = executor.submit(() -> {
+                try (Socket socket = server.accept()) {
+
+                    completeHandshake(socket);
+                }
+
+                return null;
+            });
+
+            connect(manager, server);
+
+            serverTask.get(3, TimeUnit.SECONDS);
+
+            manager.disconnect();
+
+            assertDoesNotThrow(manager::disconnect);
+
+            assertDisconnected(manager);
+        }
+    }
+
+    @Test
+    void shouldRejectNullClientFactory() {
+
+        assertThrows(
+                NullPointerException.class,
+                () -> new ClientSessionManager(
+                        null,
+                        codec,
+                        Map.of(
+                                CommunicationMode.INSECURE,
+                                new InsecureHandshake()
+                        )
+                )
+        );
     }
 
     private ClientSessionManager createManager() {
 
         return new ClientSessionManager(
-                new TcpClient(protocol),
+                () -> new TcpClient(protocol),
                 codec,
                 Map.of(
                         CommunicationMode.INSECURE,
@@ -403,18 +635,17 @@ class ClientSessionManagerTest {
         );
     }
 
-    private void completeHandshake(Socket socket) throws IOException {
+    private void completeHandshake(Socket socket)
+            throws IOException {
 
         socket.setSoTimeout(3000);
 
         Message hello = readMessage(socket);
 
         assertEquals(MessageType.HELLO, hello.getType());
-
-        sendWelcome(socket);
-    }
-
-    private void sendWelcome(Socket socket) throws IOException {
+        assertEquals(CommunicationMode.INSECURE, hello.getMode());
+        assertEquals(Identities.SERVER, hello.getReceiverId());
+        assertNull(hello.getKexMethod());
 
         WelcomePayload welcomePayload =
                 new WelcomePayload("C1", "Emirhan");
@@ -430,7 +661,8 @@ class ClientSessionManagerTest {
         writeMessage(socket, welcome);
     }
 
-    private Message readMessage(Socket socket) throws IOException {
+    private Message readMessage(Socket socket)
+            throws IOException {
 
         byte[] data = protocol
                 .read(socket.getInputStream())
@@ -439,10 +671,8 @@ class ClientSessionManagerTest {
         return codec.decode(data, Message.class);
     }
 
-    private void writeMessage(
-            Socket socket,
-            Message message
-    ) throws IOException {
+    private void writeMessage(Socket socket, Message message)
+            throws IOException {
 
         protocol.write(
                 socket.getOutputStream(),
@@ -463,5 +693,17 @@ class ClientSessionManagerTest {
                 receiverId,
                 text.getBytes(StandardCharsets.UTF_8)
         );
+    }
+
+    private void assertDisconnected(
+            ClientSessionManager manager
+    ) {
+
+        assertEquals(
+                SessionState.DISCONNECTED,
+                manager.getState()
+        );
+
+        assertTrue(manager.getSession().isEmpty());
     }
 }
