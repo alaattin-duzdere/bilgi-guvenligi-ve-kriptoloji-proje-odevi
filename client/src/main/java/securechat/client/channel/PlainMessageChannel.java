@@ -8,21 +8,23 @@ import java.io.IOException;
 import java.util.Objects;
 import java.util.Optional;
 
-public final class ClientMessageChannel implements AutoCloseable {
+public final class PlainMessageChannel implements MessageChannel {
 
     private final TcpClient client;
     private final Codec codec;
 
-    public ClientMessageChannel(TcpClient client, Codec codec) {
+    public PlainMessageChannel(TcpClient client, Codec codec) {
         this.client = Objects.requireNonNull(client);
         this.codec = Objects.requireNonNull(codec);
     }
 
+    @Override
     public void send(Message message) throws IOException {
         byte[] data = codec.encode(message);
         client.send(data);
     }
 
+    @Override
     public Optional<Message> receive() throws IOException {
         Optional<byte[]> data = client.receive();
 
@@ -35,6 +37,7 @@ public final class ClientMessageChannel implements AutoCloseable {
         return Optional.of(message);
     }
 
+    @Override
     public boolean isOpen() {
         return client.isConnected();
     }

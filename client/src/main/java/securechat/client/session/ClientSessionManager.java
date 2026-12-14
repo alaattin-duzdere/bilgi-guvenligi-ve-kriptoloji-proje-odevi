@@ -1,7 +1,8 @@
 package securechat.client.session;
 
 import securechat.client.net.TcpClient;
-import securechat.client.channel.ClientMessageChannel;
+import securechat.client.channel.PlainMessageChannel;
+import securechat.client.channel.MessageChannel;
 import securechat.codec.Codec;
 import securechat.protocol.HelloPayload;
 import securechat.protocol.WelcomePayload;
@@ -17,7 +18,7 @@ import java.util.Optional;
 public final class ClientSessionManager implements AutoCloseable{
 
     private final TcpClient client;
-    private final ClientMessageChannel channel;
+    private final MessageChannel channel;
     private final Codec codec;
 
     private SessionState state = SessionState.DISCONNECTED;
@@ -27,7 +28,7 @@ public final class ClientSessionManager implements AutoCloseable{
         this.client = Objects.requireNonNull(client);
         this.codec = Objects.requireNonNull(codec);
 
-        this.channel = new ClientMessageChannel(client, codec);
+        this.channel = new PlainMessageChannel(client, codec);
     }
 
     public ClientSession connect(
