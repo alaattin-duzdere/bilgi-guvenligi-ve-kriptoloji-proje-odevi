@@ -43,9 +43,9 @@ public final class ClientSessionManager implements AutoCloseable{
             );
         }
 
-        state = SessionState.CONNECTING;
-
         Objects.requireNonNull(mode, "İletişim modu boş olamaz");
+
+        state = SessionState.CONNECTING;
 
         try {
             client.connect(host, port);

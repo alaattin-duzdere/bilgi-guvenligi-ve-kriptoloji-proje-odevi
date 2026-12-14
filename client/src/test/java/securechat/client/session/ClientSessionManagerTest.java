@@ -141,6 +141,27 @@ class ClientSessionManagerTest {
             assertTrue(manager.getSession().isEmpty());
         }
     }
+
+    @Test
+    void shouldRemainDisconnectedWhenModeIsNull() {
+
+        ClientSessionManager manager = new ClientSessionManager(
+                new TcpClient(new LengthPrefixedFrameProtocol()),
+                new JavaSerializationCodec()
+        );
+
+        assertThrows(
+                NullPointerException.class,
+                () -> manager.connect(
+                        "127.0.0.1",
+                        8080,
+                        "Emirhan",
+                        null
+                )
+        );
+
+        assertEquals(SessionState.DISCONNECTED, manager.getState());
+    }
 }
 
 
