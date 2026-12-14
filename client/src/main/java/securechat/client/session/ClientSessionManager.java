@@ -3,6 +3,10 @@ package securechat.client.session;
 import securechat.client.net.TcpClient;
 import securechat.client.channel.PlainMessageChannel;
 import securechat.client.channel.MessageChannel;
+import securechat.client.channel.MessageSender;
+import securechat.client.channel.MessageReceiver;
+import securechat.client.channel.SessionMessageChannel;
+import securechat.client.handshake.ClientHandshake;
 import securechat.codec.Codec;
 import securechat.protocol.HelloPayload;
 import securechat.protocol.WelcomePayload;
@@ -10,44 +14,50 @@ import securechat.protocol.Identities;
 import securechat.protocol.Message;
 import securechat.protocol.MessageType;
 import securechat.crypto.CommunicationMode;
-import securechat.client.handshake.ClientHandshake;
 import securechat.crypto.KeyExchangeMethod;
-import securechat.client.channel.MessageSender;
-import securechat.client.channel.MessageReceiver;
-import securechat.client.channel.SessionMessageChannel;
 
-import java.util.Map;
 import java.io.IOException;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Supplier;
 
-public final class ClientSessionManager implements AutoCloseable{
+public final class ClientSessionManager implements AutoCloseable {
 
-    private final TcpClient client;
+    private final Supplier<TcpClient> clientFactory;
     private final Codec codec;
     private final Map<CommunicationMode, ClientHandshake> handshakes;
-
-    private volatile MessageChannel channel;
     private final SessionMessageChannel messaging;
-    private volatile SessionState state = SessionState.DISCONNECTED;
-    private volatile ClientSession session;
+
+    private volatile SessionSnapshot snapshot =
+            new SessionSnapshot(
+                    SessionState.DISCONNECTED,
+                    null,
+                    null
+            );
+
+    private record SessionSnapshot(
+            SessionState state,
+            MessageChannel channel,
+            ClientSession session
+    ) {
+    }
 
     public ClientSessionManager(
-            TcpClient client,
+            Supplier<TcpClient> clientFactory,
             Codec codec,
             Map<CommunicationMode, ClientHandshake> handshakes
     ) {
-        this.client = Objects.requireNonNull(client);
+        this.clientFactory = Objects.requireNonNull(clientFactory);
         this.codec = Objects.requireNonNull(codec);
         this.handshakes = Map.copyOf(handshakes);
-        this.channel = new PlainMessageChannel(client, codec);
 
         this.messaging = new SessionMessageChannel(
                 this::getActiveChannel
         );
     }
 
-    public ClientSession connect(
+    public synchronized ClientSession connect(
             String host,
             int port,
             String displayName,
@@ -55,7 +65,7 @@ public final class ClientSessionManager implements AutoCloseable{
             KeyExchangeMethod kexMethod
     ) throws IOException {
 
-        if (state != SessionState.DISCONNECTED) {
+        if (snapshot.state() != SessionState.DISCONNECTED) {
             throw new IllegalStateException(
                     "İstemci zaten bağlı veya bağlantı kuruluyor"
             );
@@ -77,33 +87,53 @@ public final class ClientSessionManager implements AutoCloseable{
             );
         }
 
-        state = SessionState.CONNECTING;
+        snapshot = new SessionSnapshot(
+                SessionState.CONNECTING,
+                null,
+                null
+        );
+
+        MessageChannel channel = null;
 
         try {
+            TcpClient client = Objects.requireNonNull(
+                    clientFactory.get()
+            );
+
             channel = new PlainMessageChannel(client, codec);
 
             client.connect(host, port);
 
-            state = SessionState.HANDSHAKING;
+            snapshot = new SessionSnapshot(
+                    SessionState.HANDSHAKING,
+                    null,
+                    null
+            );
 
-            sendHello(displayName, mode, kexMethod);
+            sendHello(channel, displayName, mode, kexMethod);
 
             channel = handshake.perform(channel, kexMethod);
 
-            session = receiveWelcome();
+            ClientSession session = receiveWelcome(channel);
 
-            state = SessionState.CONNECTED;
+            snapshot = new SessionSnapshot(
+                    SessionState.CONNECTED,
+                    channel,
+                    session
+            );
 
             return session;
 
         } catch (IOException | RuntimeException e) {
+
             try {
-                channel.close();
+                if (channel != null) {
+                    channel.close();
+                }
             } catch (IOException closeException) {
                 e.addSuppressed(closeException);
             } finally {
-                session = null;
-                state = SessionState.DISCONNECTED;
+                clearSession();
             }
 
             throw e;
@@ -111,6 +141,7 @@ public final class ClientSessionManager implements AutoCloseable{
     }
 
     private void sendHello(
+            MessageChannel channel,
             String displayName,
             CommunicationMode mode,
             KeyExchangeMethod kexMethod
@@ -133,7 +164,9 @@ public final class ClientSessionManager implements AutoCloseable{
         channel.send(hello);
     }
 
-    private ClientSession receiveWelcome() throws IOException {
+    private ClientSession receiveWelcome(
+            MessageChannel channel
+    ) throws IOException {
 
         Message response = channel.receive().orElseThrow(
                 () -> new IOException(
@@ -174,13 +207,16 @@ public final class ClientSessionManager implements AutoCloseable{
     }
 
     private MessageChannel getActiveChannel() {
-        if (state != SessionState.CONNECTED) {
+
+        SessionSnapshot active = snapshot;
+
+        if (active.state() != SessionState.CONNECTED) {
             throw new IllegalStateException(
                     "Aktif oturum bulunamadı"
             );
         }
 
-        return channel;
+        return active.channel();
     }
 
     public MessageSender getMessageSender() {
@@ -192,19 +228,29 @@ public final class ClientSessionManager implements AutoCloseable{
     }
 
     public SessionState getState() {
-        return state;
+        return snapshot.state();
     }
 
     public Optional<ClientSession> getSession() {
-        return Optional.ofNullable(session);
+        return Optional.ofNullable(snapshot.session());
     }
 
-    public void disconnect() throws IOException {
-        try {
-            channel.close();
-        } finally {
-            session = null;
-            state = SessionState.DISCONNECTED;
+    private void clearSession() {
+        snapshot = new SessionSnapshot(
+                SessionState.DISCONNECTED,
+                null,
+                null
+        );
+    }
+
+    public synchronized void disconnect() throws IOException {
+
+        SessionSnapshot active = snapshot;
+
+        clearSession();
+
+        if (active.channel() != null) {
+            active.channel().close();
         }
     }
 
