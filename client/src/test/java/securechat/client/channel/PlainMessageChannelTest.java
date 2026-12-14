@@ -18,7 +18,7 @@ import java.util.concurrent.Executors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class ClientMessageChannelTest {
+class PlainMessageChannelTest {
 
     @Test
     @Timeout(10)
@@ -57,8 +57,8 @@ class ClientMessageChannelTest {
 
             client.connect("127.0.0.1", server.getLocalPort());
 
-            try (ClientMessageChannel channel =
-                         new ClientMessageChannel(client, codec)) {
+            try (PlainMessageChannel channel =
+                         new PlainMessageChannel(client, codec)) {
 
                 Message sent = new Message(
                         MessageType.TEXT_MESSAGE,
