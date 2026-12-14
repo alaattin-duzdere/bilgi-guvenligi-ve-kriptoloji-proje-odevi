@@ -17,31 +17,54 @@ public final class TcpClient implements AutoCloseable {
     private final FrameProtocol frameProtocol;
     private final Object writeLock = new Object();
 
-    private Socket socket;
-    private InputStream in;
-    private OutputStream out;
+    private volatile Connection connection;
+
+    private record Connection(
+            Socket socket,
+            InputStream in,
+            OutputStream out
+    ) {
+    }
 
     public TcpClient(FrameProtocol frameProtocol) {
         this.frameProtocol = Objects.requireNonNull(frameProtocol);
     }
 
-    public void connect(String host, int port) throws IOException {
+    public synchronized void connect(String host, int port)
+            throws IOException {
+
         if (isConnected()) {
-            throw new IllegalStateException("İstemci zaten bağlı");
+            throw new IllegalStateException(
+                    "İstemci zaten bağlı"
+            );
         }
 
         Socket newSocket = new Socket();
 
         try {
-            newSocket.connect(new InetSocketAddress(host, port), 5000);
+            newSocket.connect(
+                    new InetSocketAddress(host, port),
+                    5000
+            );
+
             newSocket.setTcpNoDelay(true);
 
-            in = new BufferedInputStream(newSocket.getInputStream());
-            out = new BufferedOutputStream(newSocket.getOutputStream());
+            InputStream in = new BufferedInputStream(
+                    newSocket.getInputStream()
+            );
 
-            socket = newSocket;
+            OutputStream out = new BufferedOutputStream(
+                    newSocket.getOutputStream()
+            );
+
+            connection = new Connection(
+                    newSocket,
+                    in,
+                    out
+            );
 
         } catch (IOException | RuntimeException e) {
+
             try {
                 newSocket.close();
             } catch (IOException closeException) {
@@ -53,34 +76,55 @@ public final class TcpClient implements AutoCloseable {
     }
 
     public void send(byte[] payload) throws IOException {
-        ensureConnected();
+
+        Connection active = requireConnection();
 
         synchronized (writeLock) {
-            frameProtocol.write(out, payload);
+            frameProtocol.write(active.out(), payload);
         }
     }
 
     public Optional<byte[]> receive() throws IOException {
-        ensureConnected();
-        return frameProtocol.read(in);
+
+        Connection active = requireConnection();
+
+        return frameProtocol.read(active.in());
     }
 
     public boolean isConnected() {
-        return socket != null
-                && socket.isConnected()
-                && !socket.isClosed();
+
+        Connection active = connection;
+
+        return active != null
+                && active.socket().isConnected()
+                && !active.socket().isClosed();
     }
 
-    private void ensureConnected() {
-        if (!isConnected()) {
-            throw new IllegalStateException("Sunucuya bağlı değil");
+    private Connection requireConnection() {
+
+        Connection active = connection;
+
+        if (active == null
+                || !active.socket().isConnected()
+                || active.socket().isClosed()) {
+
+            throw new IllegalStateException(
+                    "Sunucuya bağlı değil"
+            );
         }
+
+        return active;
     }
 
     @Override
-    public void close() throws IOException {
-        if (socket != null) {
-            socket.close();
+    public synchronized void close() throws IOException {
+
+        Connection active = connection;
+
+        connection = null;
+
+        if (active != null) {
+            active.socket().close();
         }
     }
 }
