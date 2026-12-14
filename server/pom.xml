@@ -19,11 +19,6 @@
         </dependency>
         <dependency>
             <groupId>securechat</groupId>
-            <artifactId>crypto</artifactId>
-            <version>1.0-SNAPSHOT</version>
-        </dependency>
-        <dependency>
-            <groupId>securechat</groupId>
             <artifactId>kex</artifactId>
             <version>1.0-SNAPSHOT</version>
         </dependency>
