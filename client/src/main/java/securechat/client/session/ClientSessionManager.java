@@ -10,7 +10,10 @@ import securechat.protocol.Identities;
 import securechat.protocol.Message;
 import securechat.protocol.MessageType;
 import securechat.crypto.CommunicationMode;
+import securechat.client.handshake.ClientHandshake;
+import securechat.crypto.KeyExchangeMethod;
 
+import java.util.Map;
 import java.io.IOException;
 import java.util.Objects;
 import java.util.Optional;
@@ -18,16 +21,21 @@ import java.util.Optional;
 public final class ClientSessionManager implements AutoCloseable{
 
     private final TcpClient client;
-    private final MessageChannel channel;
     private final Codec codec;
+    private final Map<CommunicationMode, ClientHandshake> handshakes;
+    private MessageChannel channel;
 
     private SessionState state = SessionState.DISCONNECTED;
     private ClientSession session;
 
-    public ClientSessionManager(TcpClient client, Codec codec) {
+    public ClientSessionManager(
+            TcpClient client,
+            Codec codec,
+            Map<CommunicationMode, ClientHandshake> handshakes
+    ) {
         this.client = Objects.requireNonNull(client);
         this.codec = Objects.requireNonNull(codec);
-
+        this.handshakes = Map.copyOf(handshakes);
         this.channel = new PlainMessageChannel(client, codec);
     }
 
@@ -35,7 +43,8 @@ public final class ClientSessionManager implements AutoCloseable{
             String host,
             int port,
             String displayName,
-            CommunicationMode mode
+            CommunicationMode mode,
+            KeyExchangeMethod kexMethod
     ) throws IOException {
 
         if (state != SessionState.DISCONNECTED) {
@@ -46,14 +55,32 @@ public final class ClientSessionManager implements AutoCloseable{
 
         Objects.requireNonNull(mode, "İletişim modu boş olamaz");
 
+        ClientHandshake handshake = handshakes.get(mode);
+
+        if (handshake == null) {
+            throw new IllegalArgumentException(
+                    "Desteklenmeyen iletişim modu: " + mode
+            );
+        }
+
+        if (mode == CommunicationMode.SECURE && kexMethod == null) {
+            throw new IllegalArgumentException(
+                    "Anahtar değişim yöntemi belirtilmelidir"
+            );
+        }
+
         state = SessionState.CONNECTING;
 
         try {
+            channel = new PlainMessageChannel(client, codec);
+
             client.connect(host, port);
 
             state = SessionState.HANDSHAKING;
 
-            sendHello(displayName, mode);
+            sendHello(displayName, mode, kexMethod);
+
+            channel = handshake.perform(channel, kexMethod);
 
             session = receiveWelcome();
 
@@ -62,7 +89,6 @@ public final class ClientSessionManager implements AutoCloseable{
             return session;
 
         } catch (IOException | RuntimeException e) {
-
             try {
                 channel.close();
             } catch (IOException closeException) {
@@ -76,7 +102,11 @@ public final class ClientSessionManager implements AutoCloseable{
         }
     }
 
-    private void sendHello(String displayName, CommunicationMode mode) throws IOException {
+    private void sendHello(
+            String displayName,
+            CommunicationMode mode,
+            KeyExchangeMethod kexMethod
+    ) throws IOException {
 
         HelloPayload helloPayload = new HelloPayload(displayName);
 
@@ -89,6 +119,8 @@ public final class ClientSessionManager implements AutoCloseable{
                 Identities.SERVER,
                 payload
         );
+
+        hello.setKexMethod(kexMethod);
 
         channel.send(hello);
     }
