@@ -11,5 +11,7 @@ public final class NetworkConstants {
     public static final int AES_KEY_SIZE_BYTES = 16; // 128-bit
     public static final int AES_IV_SIZE_BYTES = 12;  // 96-bit IV
     public static final int AES_TAG_SIZE_BYTES = 16; // 128-bit GCM tag
-    public static final int DEFAULT_CHUNK_SIZE_BYTES = 1024; // 1 KB
+    public static final int DEFAULT_CHUNK_SIZE_BYTES = 256 * 1024;
+    public static final int MAX_CHUNK_SIZE_BYTES = 1024 * 1024;
+    public static final long MAX_FILE_SIZE_BYTES = 50L * 1024 * 1024;
 }
