@@ -1,15 +1,9 @@
 package securechat.client.channel;
 
-import securechat.protocol.Message;
-
 import java.io.IOException;
-import java.util.Optional;
 
-public interface MessageChannel extends AutoCloseable {
-
-    void send(Message message) throws IOException;
-
-    Optional<Message> receive() throws IOException;
+public interface MessageChannel
+        extends MessageSender, MessageReceiver, AutoCloseable {
 
     boolean isOpen();
 

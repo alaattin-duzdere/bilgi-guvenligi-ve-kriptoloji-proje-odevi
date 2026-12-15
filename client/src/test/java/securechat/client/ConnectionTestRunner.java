@@ -19,7 +19,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.function.Supplier;
 
-public class ConnectionTestRunner {
+public class    ConnectionTestRunner {
 
     public static void main(String[] args) {
 
@@ -66,7 +66,7 @@ public class ConnectionTestRunner {
         System.out.println("\nTest: " + mode + " / " + method);
 
         try (ClientSessionManager manager = new ClientSessionManager(
-                new TcpClient(new LengthPrefixedFrameProtocol()),
+                () -> new TcpClient(new LengthPrefixedFrameProtocol()),
                 new JavaSerializationCodec(),
                 handshakes
         )) {
