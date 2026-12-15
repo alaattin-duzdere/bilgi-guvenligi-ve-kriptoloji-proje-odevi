@@ -6,6 +6,7 @@ import securechat.protocol.FileChunk;
 import securechat.protocol.FileEndPayload;
 import securechat.protocol.FileStartPayload;
 import securechat.protocol.Message;
+import static securechat.constant.NetworkConstants.MAX_INCOMING_TRANSFERS;
 
 import java.io.IOException;
 import java.nio.file.FileAlreadyExistsException;
@@ -78,6 +79,10 @@ public final class FileTransferHandler
 
         if (transfers.containsKey(key)) {
             throw new IOException("Transfer zaten mevcut");
+        }
+
+        if (transfers.size() >= MAX_INCOMING_TRANSFERS) {
+            throw new IOException("Aktif dosya transferi sınırına ulaşıldı");
         }
 
         IncomingFileTransfer transfer = new IncomingFileTransfer(
@@ -188,18 +193,36 @@ public final class FileTransferHandler
         return transfer;
     }
 
-    private void validateFileName(String fileName)
-            throws IOException {
+    private void validateFileName(String fileName) throws IOException {
 
         if (fileName == null
                 || fileName.isBlank()
-                || fileName.contains("/")
-                || fileName.contains("\\")
-                || fileName.contains(":")
-                || fileName.chars().anyMatch(Character::isISOControl)
-                || !fileName.toLowerCase(Locale.ROOT).endsWith(".pdf")) {
+                || fileName.length() > 200
+                || !fileName.toLowerCase(Locale.ROOT).endsWith(".pdf")
+                || fileName.chars().anyMatch(
+                c -> Character.isISOControl(c)
+                        || "\\/:*?\"<>|".indexOf(c) >= 0
+        )) {
 
             throw new IOException("Geçersiz dosya adı");
+        }
+
+        String baseName = fileName.substring(
+                0, fileName.length() - 4
+        );
+
+        if (baseName.isBlank()) {
+            throw new IOException("Geçersiz dosya adı");
+        }
+
+        String deviceName = baseName.split("\\.", 2)[0]
+                .stripTrailing()
+                .toUpperCase(Locale.ROOT);
+
+        if (deviceName.matches(
+                "CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³]"
+        )) {
+            throw new IOException("Ayrılmış dosya adı kullanılamaz");
         }
     }
 

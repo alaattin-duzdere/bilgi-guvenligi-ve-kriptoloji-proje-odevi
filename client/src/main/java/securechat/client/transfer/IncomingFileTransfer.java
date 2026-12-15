@@ -167,12 +167,29 @@ final class IncomingFileTransfer implements AutoCloseable {
     @Override
     public void close() throws IOException {
 
+        IOException failure = null;
+
         try {
             output.close();
-        } finally {
-            if (!completed) {
+        } catch (IOException e) {
+            failure = e;
+        }
+
+        if (!completed) {
+            try {
                 Files.deleteIfExists(temporaryFile);
+            } catch (IOException e) {
+
+                if (failure == null) {
+                    failure = e;
+                } else {
+                    failure.addSuppressed(e);
+                }
             }
+        }
+
+        if (failure != null) {
+            throw failure;
         }
     }
 }

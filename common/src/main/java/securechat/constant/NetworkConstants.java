@@ -14,4 +14,5 @@ public final class NetworkConstants {
     public static final int DEFAULT_CHUNK_SIZE_BYTES = 256 * 1024;
     public static final int MAX_CHUNK_SIZE_BYTES = 1024 * 1024;
     public static final long MAX_FILE_SIZE_BYTES = 50L * 1024 * 1024;
+    public static final int MAX_INCOMING_TRANSFERS = 16;
 }
