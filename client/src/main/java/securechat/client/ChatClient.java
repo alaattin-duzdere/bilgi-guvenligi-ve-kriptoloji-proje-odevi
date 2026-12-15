@@ -9,7 +9,11 @@ import securechat.client.session.ClientSessionManager;
 import securechat.client.session.SessionState;
 import securechat.crypto.CommunicationMode;
 import securechat.crypto.KeyExchangeMethod;
+import securechat.client.transfer.FileTransferService;
+import securechat.client.transfer.FileTransferHandler;
+import securechat.codec.Codec;
 
+import java.nio.file.Path;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.Objects;
@@ -23,6 +27,8 @@ public final class ChatClient implements AutoCloseable {
     private final TextMessageService textMessageService;
     private final MessageDispatcher dispatcher;
     private final Consumer<Exception> errorHandler;
+    private final Codec codec;
+    private final FileTransferHandler fileTransferHandler;
 
     public ChatClient(
             ClientSessionManager sessionManager,
@@ -32,6 +38,29 @@ public final class ChatClient implements AutoCloseable {
         this.sessionManager = Objects.requireNonNull(sessionManager);
         this.dispatcher = Objects.requireNonNull(dispatcher);
         this.errorHandler = Objects.requireNonNull(errorHandler);
+
+        this.codec = null;
+        this.fileTransferHandler = null;
+
+        this.listenerManager = new MessageListenerManager();
+
+        this.textMessageService = new TextMessageService(
+                sessionManager.getMessageSender()
+        );
+    }
+
+    public ChatClient(
+            ClientSessionManager sessionManager,
+            MessageDispatcher dispatcher,
+            Consumer<Exception> errorHandler,
+            Codec codec,
+            FileTransferHandler fileTransferHandler
+    ) {
+        this.sessionManager = Objects.requireNonNull(sessionManager);
+        this.dispatcher = Objects.requireNonNull(dispatcher);
+        this.errorHandler = Objects.requireNonNull(errorHandler);
+        this.codec = Objects.requireNonNull(codec);
+        this.fileTransferHandler = Objects.requireNonNull(fileTransferHandler);
 
         this.listenerManager = new MessageListenerManager();
 
@@ -92,13 +121,50 @@ public final class ChatClient implements AutoCloseable {
         textMessageService.sendText(receiverId, text);
     }
 
+    public void sendFile(String receiverId, Path file)
+            throws IOException {
+
+        if (codec == null) {
+            throw new IllegalStateException(
+                    "Dosya transferi yapılandırılmadı"
+            );
+        }
+
+        FileTransferService fileTransferService =
+                new FileTransferService(
+                        sessionManager.getSessionBoundSender(),
+                        codec
+                );
+
+        fileTransferService.sendFile(receiverId, file);
+    }
+
     private void handleDisconnect() {
+
+        IOException failure = null;
 
         try {
             sessionManager.disconnect();
-
         } catch (IOException e) {
-            errorHandler.accept(e);
+            failure = e;
+        }
+
+        if (fileTransferHandler != null) {
+            try {
+                fileTransferHandler.close();
+
+            } catch (IOException e) {
+
+                if (failure == null) {
+                    failure = e;
+                } else {
+                    failure.addSuppressed(e);
+                }
+            }
+        }
+
+        if (failure != null) {
+            errorHandler.accept(failure);
         }
     }
 

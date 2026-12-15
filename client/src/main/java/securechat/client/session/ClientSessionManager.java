@@ -223,6 +223,10 @@ public final class ClientSessionManager implements AutoCloseable {
         return messaging;
     }
 
+    public MessageSender getSessionBoundSender() {
+        return getActiveChannel();
+    }
+
     public MessageReceiver getMessageReceiver() {
         return messaging;
     }
