@@ -1,0 +1,175 @@
+package securechat.client.transfer;
+
+import securechat.client.channel.MessageSender;
+import securechat.codec.Codec;
+import securechat.protocol.FileChunk;
+import securechat.protocol.FileEndPayload;
+import securechat.protocol.FileStartPayload;
+import securechat.protocol.Message;
+import securechat.protocol.MessageType;
+import static securechat.constant.NetworkConstants.DEFAULT_CHUNK_SIZE_BYTES;
+import static securechat.constant.NetworkConstants.MAX_FILE_SIZE_BYTES;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.Serializable;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.UUID;
+
+public final class FileTransferService {
+
+    private final MessageSender sender;
+    private final Codec codec;
+
+    public FileTransferService(MessageSender sender, Codec codec) {
+        this.sender = Objects.requireNonNull(sender);
+        this.codec = Objects.requireNonNull(codec);
+    }
+
+    public void sendFile(String receiverId, Path file)
+            throws IOException {
+
+        Objects.requireNonNull(receiverId);
+        Objects.requireNonNull(file);
+
+        if (receiverId.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Alıcı kimliği boş olamaz"
+            );
+        }
+
+        long fileSize = validateFile(file);
+
+        String fileName = file.getFileName().toString();
+        String fileId = UUID.randomUUID().toString();
+
+        int totalChunks = (int) (
+                (fileSize + DEFAULT_CHUNK_SIZE_BYTES - 1) / DEFAULT_CHUNK_SIZE_BYTES
+        );
+
+        MessageDigest digest = createDigest();
+
+        try (InputStream input = Files.newInputStream(file)) {
+
+            send(
+                    MessageType.FILE_START,
+                    receiverId,
+                    new FileStartPayload(
+                            fileId,
+                            fileName,
+                            totalChunks,
+                            fileSize
+                    )
+            );
+
+            long remainingBytes = fileSize;
+
+            for (int sequence = 0; sequence < totalChunks; sequence++) {
+
+                int expectedSize = (int) Math.min(
+                        DEFAULT_CHUNK_SIZE_BYTES, remainingBytes
+                );
+
+                byte[] data = input.readNBytes(expectedSize);
+
+                if (data.length != expectedSize) {
+                    throw new IOException(
+                            "Dosya boyutu transfer sırasında değişti"
+                    );
+                }
+
+                digest.update(data);
+
+                send(
+                        MessageType.FILE_CHUNK,
+                        receiverId,
+                        new FileChunk(
+                                fileId,
+                                fileName,
+                                sequence,
+                                totalChunks,
+                                fileSize,
+                                data
+                        )
+                );
+
+                remainingBytes -= data.length;
+            }
+
+            if (input.read() != -1) {
+                throw new IOException(
+                        "Dosya boyutu transfer sırasında değişti"
+                );
+            }
+
+            send(
+                    MessageType.FILE_END,
+                    receiverId,
+                    new FileEndPayload(fileId, digest.digest())
+            );
+        }
+    }
+
+    private long validateFile(Path file) throws IOException {
+
+        if (!Files.isRegularFile(file) || !Files.isReadable(file)) {
+            throw new IllegalArgumentException(
+                    "Dosya bulunamadı veya okunamıyor"
+            );
+        }
+
+        String fileName = file.getFileName()
+                .toString()
+                .toLowerCase(Locale.ROOT);
+
+        if (!fileName.endsWith(".pdf")) {
+            throw new IllegalArgumentException(
+                    "Yalnızca PDF dosyaları gönderilebilir"
+            );
+        }
+
+        long fileSize = Files.size(file);
+
+        if (fileSize <= 0 || fileSize > MAX_FILE_SIZE_BYTES) {
+            throw new IllegalArgumentException(
+                    "Dosya boyutu 0 ile 50 MiB arasında olmalıdır"
+            );
+        }
+
+        return fileSize;
+    }
+
+    private void send(
+            MessageType type,
+            String receiverId,
+            Serializable payload
+    ) throws IOException {
+
+        Message message = new Message(
+                type,
+                null,
+                null,
+                receiverId,
+                codec.encode(payload)
+        );
+
+        sender.send(message);
+    }
+
+    private MessageDigest createDigest() {
+
+        try {
+            return MessageDigest.getInstance("SHA-256");
+
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(
+                    "SHA-256 algoritması bulunamadı", e
+            );
+        }
+    }
+}
