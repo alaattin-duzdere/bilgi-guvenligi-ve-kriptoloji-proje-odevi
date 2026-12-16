@@ -20,6 +20,13 @@ public final class ChatApplication extends Application {
 
         Scene scene = new Scene(loader.load(), 1100, 720);
 
+        scene.getStylesheets().add(
+                Objects.requireNonNull(
+                        getClass().getResource("/ui/style.css"),
+                        "Stil dosyası bulunamadı"
+                ).toExternalForm()
+        );
+
         stage.setTitle("SecureChat");
         stage.setMinWidth(800);
         stage.setMinHeight(550);
