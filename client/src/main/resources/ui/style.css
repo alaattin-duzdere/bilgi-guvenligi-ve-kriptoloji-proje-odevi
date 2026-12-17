@@ -1,0 +1,465 @@
+/* Renk paleti ve genel görünüm */
+
+.app-root {
+    -theme-background: #101010;
+    -theme-sidebar: #171717;
+    -theme-surface: #1C1C1C;
+    -theme-control: #242424;
+    -theme-hover: #2D2D2D;
+    -theme-border: #303030;
+    -theme-text: #EDEDED;
+    -theme-muted: #969696;
+    -theme-danger: #F87171;
+
+    -fx-background-color: -theme-background;
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 13px;
+    -fx-accent: #D4D4D4;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+
+.label {
+    -fx-text-fill: -theme-text;
+}
+
+.secondary-text {
+    -fx-text-fill: -theme-muted;
+    -fx-font-size: 12px;
+}
+
+
+/* Üst başlık */
+
+.header {
+    -fx-background-color: -theme-sidebar;
+    -fx-padding: 10px 18px;
+    -fx-border-color: transparent transparent -theme-border transparent;
+}
+
+.app-title {
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+}
+
+.connection-status {
+    -fx-text-fill: -theme-muted;
+    -fx-font-size: 12px;
+}
+
+.status-indicator {
+    -fx-fill: -theme-muted;
+}
+
+
+/* Paneller */
+
+.connection-panel {
+    -fx-background-color: -theme-sidebar;
+    -fx-padding: 18px;
+    -fx-border-color: transparent -theme-border transparent transparent;
+}
+
+.conversation-panel {
+    -fx-background-color: -theme-sidebar;
+    -fx-padding: 18px 12px;
+    -fx-border-color: transparent -theme-border transparent transparent;
+}
+
+.chat-panel {
+    -fx-background-color: -theme-background;
+}
+
+.section-title {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+
+.group-title {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -theme-muted;
+}
+
+.field-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: -theme-muted;
+}
+
+
+/* Metin giriş alanları */
+
+.text-field {
+    -fx-background-color: -theme-control;
+    -fx-background-radius: 5px;
+    -fx-border-radius: 5px;
+    -fx-border-color: -theme-border;
+    -fx-text-fill: -theme-text;
+    -fx-prompt-text-fill: -theme-muted;
+    -fx-padding: 8px 10px;
+    -fx-highlight-fill: #525252;
+    -fx-highlight-text-fill: #FFFFFF;
+}
+
+.text-field:focused {
+    -fx-border-color: #737373;
+}
+
+.text-field:disabled {
+    -fx-opacity: 0.45;
+}
+
+
+/* Genel buton davranışları */
+
+.button {
+    -fx-background-color: transparent;
+    -fx-text-fill: -theme-text;
+    -fx-background-radius: 5px;
+    -fx-padding: 8px 12px;
+    -fx-cursor: hand;
+}
+
+.button:hover {
+    -fx-background-color: -theme-hover;
+}
+
+.button:disabled {
+    -fx-opacity: 0.35;
+    -fx-cursor: default;
+}
+
+
+/* Ana işlem butonu */
+
+.primary-button {
+    -fx-background-color: #EDEDED;
+    -fx-text-fill: #171717;
+    -fx-font-weight: bold;
+    -fx-padding: 9px 14px;
+}
+
+.primary-button:hover {
+    -fx-background-color: #D4D4D4;
+}
+
+.primary-button:pressed {
+    -fx-background-color: #BFBFBF;
+}
+
+
+/* Bağlantıyı kesme butonu */
+
+.danger-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: -theme-danger;
+    -fx-font-size: 12px;
+}
+
+.danger-button:hover {
+    -fx-background-color: #302020;
+}
+
+
+/* İkon butonları */
+
+.icon-button {
+    -fx-background-color: transparent;
+    -fx-padding: 8px;
+    -fx-background-radius: 5px;
+    -fx-min-width: 32px;
+    -fx-min-height: 32px;
+}
+
+.icon-button:hover {
+    -fx-background-color: -theme-hover;
+}
+
+.icon {
+    -fx-fill: transparent;
+    -fx-stroke: -theme-muted;
+    -fx-stroke-width: 1.6px;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+    -fx-scale-x: 0.85;
+    -fx-scale-y: 0.85;
+}
+
+.icon-button:hover .icon {
+    -fx-stroke: -theme-text;
+}
+
+
+/* ComboBox */
+
+.combo-box {
+    -fx-background-color: -theme-control;
+    -fx-background-radius: 5px;
+    -fx-border-radius: 5px;
+    -fx-border-color: -theme-border;
+}
+
+.combo-box:focused {
+    -fx-border-color: #737373;
+}
+
+.combo-box > .list-cell {
+    -fx-text-fill: -theme-text;
+    -fx-padding: 8px 10px;
+}
+
+.combo-box .arrow {
+    -fx-background-color: -theme-muted;
+}
+
+.combo-box-popup .list-view {
+    -fx-background-color: -theme-control;
+    -fx-border-color: -theme-border;
+}
+
+.combo-box-popup .list-cell {
+    -fx-background-color: -theme-control;
+    -fx-text-fill: -theme-text;
+    -fx-padding: 8px 10px;
+}
+
+.combo-box-popup .list-cell:hover,
+.combo-box-popup .list-cell:selected {
+    -fx-background-color: #383838;
+}
+
+
+/* İstemci ID alanı */
+
+.id-container {
+    -fx-background-color: -theme-control;
+    -fx-background-radius: 5px;
+    -fx-border-radius: 5px;
+    -fx-border-color: -theme-border;
+    -fx-padding: 2px;
+}
+
+.id-field,
+.id-field:focused {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-font-size: 12px;
+}
+
+
+/* Sohbet listesi */
+
+.list-view {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+
+.list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: -theme-text;
+    -fx-padding: 12px 10px;
+    -fx-background-radius: 5px;
+}
+
+.list-cell:filled:hover {
+    -fx-background-color: -theme-hover;
+}
+
+.list-cell:filled:selected {
+    -fx-background-color: #303030;
+}
+
+
+/* Aktif sohbet başlığı */
+
+.chat-header {
+    -fx-background-color: -theme-background;
+    -fx-padding: 16px 22px;
+    -fx-border-color: transparent transparent -theme-border transparent;
+}
+
+
+/* Mesaj geçmişi */
+
+.message-scroll-pane {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+
+.message-scroll-pane > .viewport {
+    -fx-background-color: -theme-background;
+}
+
+.message-container {
+    -fx-background-color: -theme-background;
+    -fx-padding: 20px 24px;
+}
+
+
+/* Boş sohbet ekranı */
+
+.empty-chat-icon {
+    -fx-background-color: -theme-surface;
+    -fx-background-radius: 18px;
+    -fx-border-radius: 18px;
+    -fx-border-color: -theme-border;
+}
+
+.large-icon {
+    -fx-fill: transparent;
+    -fx-stroke: -theme-muted;
+    -fx-stroke-width: 1.5px;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+    -fx-scale-x: 1.4;
+    -fx-scale-y: 1.4;
+}
+
+.empty-chat-title {
+    -fx-font-size: 21px;
+    -fx-font-weight: bold;
+}
+
+
+/* Mesaj oluşturma alanı */
+
+.message-input-panel {
+    -fx-padding: 12px 24px 20px 24px;
+    -fx-background-color: -theme-background;
+}
+
+.composer {
+    -fx-background-color: -theme-surface;
+    -fx-background-radius: 16px;
+    -fx-border-radius: 16px;
+    -fx-border-color: -theme-border;
+    -fx-padding: 8px 10px;
+}
+
+.composer-field,
+.composer-field:focused {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 10px 4px;
+}
+
+
+/* Dairesel mesaj gönderme butonu */
+
+.send-button {
+    -fx-background-color: #EDEDED;
+    -fx-background-radius: 100px;
+    -fx-padding: 0;
+    -fx-min-width: 36px;
+    -fx-min-height: 36px;
+    -fx-pref-width: 36px;
+    -fx-pref-height: 36px;
+    -fx-max-width: 36px;
+    -fx-max-height: 36px;
+}
+
+.send-button:hover {
+    -fx-background-color: #D4D4D4;
+}
+
+.send-icon {
+    -fx-fill: transparent;
+    -fx-stroke: #171717;
+    -fx-stroke-width: 2px;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+
+
+/* Kaydırma çubukları */
+
+.scroll-bar {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar .track {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar .thumb {
+    -fx-background-color: #404040;
+    -fx-background-radius: 8px;
+}
+
+.scroll-bar .thumb:hover {
+    -fx-background-color: #595959;
+}
+
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button {
+    -fx-padding: 0;
+    -fx-background-color: transparent;
+}
+
+.scroll-bar .increment-arrow,
+.scroll-bar .decrement-arrow {
+    -fx-padding: 0;
+}
+
+
+/* Alt durum çubuğu */
+
+.status-bar {
+    -fx-background-color: -theme-sidebar;
+    -fx-padding: 7px 16px;
+    -fx-border-color: -theme-border transparent transparent transparent;
+}
+
+.status-bar .label {
+    -fx-font-size: 11px;
+    -fx-text-fill: -theme-muted;
+}
+
+
+/* Araç ipuçları */
+
+.tooltip {
+    -fx-background-color: #303030;
+    -fx-text-fill: -theme-text;
+    -fx-background-radius: 5px;
+    -fx-font-size: 12px;
+    -fx-padding: 7px 10px;
+}
+
+/* Message bubbles */
+
+.message-bubble {
+    -fx-padding: 10 14;
+    -fx-background-radius: 14;
+    -fx-background-color: #242424;
+}
+
+.outgoing-bubble {
+    -fx-background-color: #363636;
+}
+
+.incoming-bubble {
+    -fx-background-color: #242424;
+}
+
+.message-bubble .label {
+    -fx-text-fill: #EDEDED;
+}
+
+.message-bubble .secondary-text {
+    -fx-text-fill: #969696;
+    -fx-font-size: 11px;
+}
+
+/* PDF cards */
+
+.message-bubble .button {
+    -fx-background-color: #303030;
+    -fx-text-fill: #EDEDED;
+}
+
+.message-bubble .button:hover {
+    -fx-background-color: #404040;
+}
