@@ -427,3 +427,39 @@
     -fx-font-size: 12px;
     -fx-padding: 7px 10px;
 }
+
+/* Message bubbles */
+
+.message-bubble {
+    -fx-padding: 10 14;
+    -fx-background-radius: 14;
+    -fx-background-color: #242424;
+}
+
+.outgoing-bubble {
+    -fx-background-color: #363636;
+}
+
+.incoming-bubble {
+    -fx-background-color: #242424;
+}
+
+.message-bubble .label {
+    -fx-text-fill: #EDEDED;
+}
+
+.message-bubble .secondary-text {
+    -fx-text-fill: #969696;
+    -fx-font-size: 11px;
+}
+
+/* PDF cards */
+
+.message-bubble .button {
+    -fx-background-color: #303030;
+    -fx-text-fill: #EDEDED;
+}
+
+.message-bubble .button:hover {
+    -fx-background-color: #404040;
+}

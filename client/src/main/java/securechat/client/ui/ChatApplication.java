@@ -9,8 +9,11 @@ import java.util.Objects;
 
 public final class ChatApplication extends Application {
 
+    private ChatController controller;
+
     @Override
     public void start(Stage stage) throws Exception {
+
         FXMLLoader loader = new FXMLLoader(
                 Objects.requireNonNull(
                         getClass().getResource("/ui/chat.fxml"),
@@ -19,6 +22,8 @@ public final class ChatApplication extends Application {
         );
 
         Scene scene = new Scene(loader.load(), 1100, 720);
+
+        controller = loader.getController();
 
         scene.getStylesheets().add(
                 Objects.requireNonNull(
@@ -32,5 +37,12 @@ public final class ChatApplication extends Application {
         stage.setMinHeight(550);
         stage.setScene(scene);
         stage.show();
+    }
+
+    @Override
+    public void stop() {
+        if (controller != null) {
+            controller.shutdown();
+        }
     }
 }
