@@ -25,7 +25,9 @@ import securechat.crypto.kex.KeyExchangeFactory;
 import securechat.framing.LengthPrefixedFrameProtocol;
 import securechat.protocol.ErrorPayload;
 import securechat.protocol.MessageType;
+import securechat.protocol.Message;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.util.EnumMap;
@@ -82,11 +84,30 @@ public final class ChatClientFactory {
                         handshakes
                 );
 
+        Consumer<String> sendAck = receiverId -> {
+            try {
+                sessionManager.getSessionBoundSender().send(
+                        new Message(
+                                MessageType.ACK,
+                                null,
+                                null,
+                                receiverId,
+                                new byte[0]
+                        )
+                );
+            } catch (IOException | IllegalStateException e) {
+                onError.accept(new IOException("Teslim onayı gönderilemedi", e));
+            }
+        };
+
         FileTransferHandler fileTransferHandler =
                 new FileTransferHandler(
                         codec,
                         downloadDirectory,
-                        onFileReceived,
+                        file -> {
+                            onFileReceived.accept(file);
+                            sendAck.accept(file.senderId());
+                        },
                         onError
                 );
 
@@ -94,7 +115,10 @@ public final class ChatClientFactory {
                 new MessageDispatcher(
                         Map.of(
                                 MessageType.TEXT_MESSAGE,
-                                new TextHandler(onTextReceived),
+                                new TextHandler(message -> {
+                                    onTextReceived.accept(message);
+                                    sendAck.accept(message.senderId());
+                                }),
 
                                 MessageType.FILE_START,
                                 fileTransferHandler,
@@ -109,7 +133,7 @@ public final class ChatClientFactory {
                                 new ErrorHandler(codec, onProtocolError),
 
                                 MessageType.ACK,
-                                new AckHandler(ack -> {})
+                                new AckHandler(ack -> System.out.println("Teslim onayı (ACK) alındı — " +ack.senderId()))
                         )
                 );
 
