@@ -78,9 +78,7 @@ public final class ChatClient implements AutoCloseable {
     ) throws IOException {
 
         if (listenerManager.isRunning()) {
-            throw new IllegalStateException(
-                    "Önceki mesaj dinleyicisi henüz sonlanmadı"
-            );
+            throw new IllegalStateException("Önceki mesaj dinleyicisi henüz sonlanmadı");
         }
 
         ClientSession session = sessionManager.connect(
@@ -115,26 +113,18 @@ public final class ChatClient implements AutoCloseable {
         }
     }
 
-    public void sendText(String receiverId, String text)
-            throws IOException {
-
+    public void sendText(String receiverId, String text) throws IOException {
         textMessageService.sendText(receiverId, text);
     }
 
-    public void sendFile(String receiverId, Path file)
-            throws IOException {
-
+    public void sendFile(String receiverId, Path file) throws IOException {
         if (codec == null) {
             throw new IllegalStateException(
                     "Dosya transferi yapılandırılmadı"
             );
         }
 
-        FileTransferService fileTransferService =
-                new FileTransferService(
-                        sessionManager.getSessionBoundSender(),
-                        codec
-                );
+        FileTransferService fileTransferService = new FileTransferService(sessionManager.getSessionBoundSender(), codec);
 
         fileTransferService.sendFile(receiverId, file);
     }

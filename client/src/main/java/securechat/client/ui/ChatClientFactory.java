@@ -26,6 +26,7 @@ import securechat.framing.LengthPrefixedFrameProtocol;
 import securechat.protocol.ErrorPayload;
 import securechat.protocol.MessageType;
 import securechat.protocol.Message;
+import securechat.client.messaging.AckMessageService;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -84,19 +85,13 @@ public final class ChatClientFactory {
                         handshakes
                 );
 
+        AckMessageService ackMessageService = new AckMessageService(sessionManager.getMessageSender());
+
         Consumer<String> sendAck = receiverId -> {
             try {
-                sessionManager.getSessionBoundSender().send(
-                        new Message(
-                                MessageType.ACK,
-                                null,
-                                null,
-                                receiverId,
-                                new byte[0]
-                        )
-                );
+                ackMessageService.sendAck(receiverId);
             } catch (IOException | IllegalStateException e) {
-                onError.accept(new IOException("Teslim onayı gönderilemedi", e));
+                onError.accept(e);
             }
         };
 
@@ -133,7 +128,7 @@ public final class ChatClientFactory {
                                 new ErrorHandler(codec, onProtocolError),
 
                                 MessageType.ACK,
-                                new AckHandler(ack -> System.out.println("Teslim onayı (ACK) alındı — " +ack.senderId()))
+                                new AckHandler(ack -> {})
                         )
                 );
 
