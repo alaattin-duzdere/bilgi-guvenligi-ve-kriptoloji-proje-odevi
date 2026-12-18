@@ -24,24 +24,17 @@ import java.util.function.Supplier;
 
 public final class ClientSessionManager implements AutoCloseable {
 
+    private static final System.Logger LOG = System.getLogger(ClientSessionManager.class.getName());
+
+
     private final Supplier<TcpClient> clientFactory;
     private final Codec codec;
     private final Map<CommunicationMode, ClientHandshake> handshakes;
     private final SessionMessageChannel messaging;
 
-    private volatile SessionSnapshot snapshot =
-            new SessionSnapshot(
-                    SessionState.DISCONNECTED,
-                    null,
-                    null
-            );
+    private volatile SessionSnapshot snapshot = new SessionSnapshot(SessionState.DISCONNECTED, null, null);
 
-    private record SessionSnapshot(
-            SessionState state,
-            MessageChannel channel,
-            ClientSession session
-    ) {
-    }
+    private record SessionSnapshot(SessionState state, MessageChannel channel, ClientSession session) {}
 
     public ClientSessionManager(
             Supplier<TcpClient> clientFactory,
@@ -52,9 +45,7 @@ public final class ClientSessionManager implements AutoCloseable {
         this.codec = Objects.requireNonNull(codec);
         this.handshakes = Map.copyOf(handshakes);
 
-        this.messaging = new SessionMessageChannel(
-                this::getActiveChannel
-        );
+        this.messaging = new SessionMessageChannel(this::getActiveChannel);
     }
 
     public synchronized ClientSession connect(
@@ -66,9 +57,7 @@ public final class ClientSessionManager implements AutoCloseable {
     ) throws IOException {
 
         if (snapshot.state() != SessionState.DISCONNECTED) {
-            throw new IllegalStateException(
-                    "İstemci zaten bağlı veya bağlantı kuruluyor"
-            );
+            throw new IllegalStateException("İstemci zaten bağlı veya bağlantı kuruluyor");
         }
 
         Objects.requireNonNull(mode, "İletişim modu boş olamaz");
@@ -76,39 +65,25 @@ public final class ClientSessionManager implements AutoCloseable {
         ClientHandshake handshake = handshakes.get(mode);
 
         if (handshake == null) {
-            throw new IllegalArgumentException(
-                    "Desteklenmeyen iletişim modu: " + mode
-            );
+            throw new IllegalArgumentException("Desteklenmeyen iletişim modu: " + mode);
         }
 
         if (mode == CommunicationMode.SECURE && kexMethod == null) {
-            throw new IllegalArgumentException(
-                    "Anahtar değişim yöntemi belirtilmelidir"
-            );
+            throw new IllegalArgumentException("Anahtar değişim yöntemi belirtilmelidir");
         }
 
-        snapshot = new SessionSnapshot(
-                SessionState.CONNECTING,
-                null,
-                null
-        );
+        snapshot = new SessionSnapshot(SessionState.CONNECTING, null, null);
 
         MessageChannel channel = null;
 
         try {
-            TcpClient client = Objects.requireNonNull(
-                    clientFactory.get()
-            );
+            TcpClient client = Objects.requireNonNull(clientFactory.get());
 
             channel = new PlainMessageChannel(client, codec);
 
             client.connect(host, port);
 
-            snapshot = new SessionSnapshot(
-                    SessionState.HANDSHAKING,
-                    null,
-                    null
-            );
+            snapshot = new SessionSnapshot(SessionState.HANDSHAKING, null, null);
 
             sendHello(channel, displayName, mode, kexMethod);
 
@@ -116,16 +91,17 @@ public final class ClientSessionManager implements AutoCloseable {
 
             ClientSession session = receiveWelcome(channel);
 
-            snapshot = new SessionSnapshot(
-                    SessionState.CONNECTED,
-                    channel,
-                    session
-            );
+            snapshot = new SessionSnapshot(SessionState.CONNECTED, channel, session);
+
+            LOG.log(System.Logger.Level.INFO, "Oturum açıldı: {0}, mod {1}, anahtar değişimi {2}", session.clientId(), mode, kexMethod == null ? "-" : kexMethod);
 
             return session;
 
         } catch (IOException | RuntimeException e) {
 
+            if (snapshot.state() == SessionState.HANDSHAKING) {
+                LOG.log(System.Logger.Level.WARNING, "Oturum kurulamadı", e);
+            }
             try {
                 if (channel != null) {
                     channel.close();
@@ -169,15 +145,11 @@ public final class ClientSessionManager implements AutoCloseable {
     ) throws IOException {
 
         Message response = channel.receive().orElseThrow(
-                () -> new IOException(
-                        "WELCOME alınmadan bağlantı kapatıldı"
-                )
+                () -> new IOException("WELCOME alınmadan bağlantı kapatıldı")
         );
 
         if (response.getType() != MessageType.WELCOME) {
-            throw new IOException(
-                    "Beklenmeyen mesaj türü: " + response.getType()
-            );
+            throw new IOException("Beklenmeyen mesaj türü: " + response.getType());
         }
 
         if (!Identities.SERVER.equals(response.getSenderId())) {
@@ -193,10 +165,7 @@ public final class ClientSessionManager implements AutoCloseable {
                 WelcomePayload.class
         );
 
-        if (!Objects.equals(
-                response.getReceiverId(),
-                welcome.clientId()
-        )) {
+        if (!Objects.equals(response.getReceiverId(), welcome.clientId())) {
             throw new IOException("İstemci kimlikleri eşleşmiyor");
         }
 
@@ -211,9 +180,7 @@ public final class ClientSessionManager implements AutoCloseable {
         SessionSnapshot active = snapshot;
 
         if (active.state() != SessionState.CONNECTED) {
-            throw new IllegalStateException(
-                    "Aktif oturum bulunamadı"
-            );
+            throw new IllegalStateException("Aktif oturum bulunamadı");
         }
 
         return active.channel();
@@ -252,6 +219,10 @@ public final class ClientSessionManager implements AutoCloseable {
         SessionSnapshot active = snapshot;
 
         clearSession();
+
+        if (active.session() != null) {
+            LOG.log(System.Logger.Level.INFO, "Oturum kapandı: {0}", active.session().clientId());
+        }
 
         if (active.channel() != null) {
             active.channel().close();

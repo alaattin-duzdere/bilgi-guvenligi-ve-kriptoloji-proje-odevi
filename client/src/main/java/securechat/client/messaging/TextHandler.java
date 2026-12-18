@@ -10,13 +10,13 @@ import java.util.function.Consumer;
 
 public final class TextHandler implements MessageHandler {
 
+    private static final System.Logger LOG = System.getLogger(TextHandler.class.getName());
+
     private final Consumer<ReceivedTextMessage> onTextReceived;
 
-    public TextHandler(
-            Consumer<ReceivedTextMessage> onTextReceived) {
+    public TextHandler(Consumer<ReceivedTextMessage> onTextReceived) {
 
-        this.onTextReceived =
-                Objects.requireNonNull(onTextReceived);
+        this.onTextReceived = Objects.requireNonNull(onTextReceived);
     }
 
     @Override
@@ -25,20 +25,12 @@ public final class TextHandler implements MessageHandler {
         Objects.requireNonNull(message);
 
         if (message.getType() != MessageType.TEXT_MESSAGE) {
-            throw new IllegalArgumentException(
-                    "Geçersiz mesaj türü"
-            );
+            throw new IllegalArgumentException("Geçersiz mesaj türü");
         }
 
-        byte[] payload = Objects.requireNonNull(
-                message.getPayload(),
-                "Mesaj içeriği bulunamadı"
-        );
+        byte[] payload = Objects.requireNonNull(message.getPayload(), "Mesaj içeriği bulunamadı");
 
-        String text = new String(
-                payload,
-                StandardCharsets.UTF_8
-        );
+        String text = new String(payload, StandardCharsets.UTF_8);
 
         ReceivedTextMessage receivedMessage =
                 new ReceivedTextMessage(
@@ -48,6 +40,7 @@ public final class TextHandler implements MessageHandler {
                         message.getTimestamp()
                 );
 
+        LOG.log(System.Logger.Level.INFO, "Metin mesajı alındı: {0}", receivedMessage.senderId());
         onTextReceived.accept(receivedMessage);
     }
 }

@@ -18,19 +18,18 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 
-public final class FileTransferHandler
-        implements MessageHandler, AutoCloseable {
+public final class FileTransferHandler implements MessageHandler, AutoCloseable {
+
+    private static final System.Logger LOG = System.getLogger(FileTransferHandler.class.getName());
 
     private final Codec codec;
     private final Path downloadDirectory;
     private final Consumer<ReceivedFile> onFileReceived;
     private final Consumer<Exception> errorHandler;
 
-    private final Map<TransferKey, IncomingFileTransfer> transfers =
-            new HashMap<>();
+    private final Map<TransferKey, IncomingFileTransfer> transfers = new HashMap<>();
 
-    private record TransferKey(String senderId, String fileId) {
-    }
+    private record TransferKey(String senderId, String fileId) {}
 
     public FileTransferHandler(
             Codec codec,
@@ -56,12 +55,11 @@ public final class FileTransferHandler
                 case FILE_CHUNK -> handleChunk(message);
                 case FILE_END -> handleEnd(message);
 
-                default -> throw new IllegalArgumentException(
-                        "Desteklenmeyen dosya mesajı"
-                );
+                default -> throw new IllegalArgumentException("Desteklenmeyen dosya mesajı");
             }
 
         } catch (IOException | RuntimeException e) {
+            LOG.log(System.Logger.Level.WARNING, "Gelen dosya işlenemedi", e);
             errorHandler.accept(e);
         }
     }
@@ -91,6 +89,7 @@ public final class FileTransferHandler
         );
 
         transfers.put(key, transfer);
+        LOG.log(System.Logger.Level.INFO, "Dosya alımı başladı: {0}, {1} B", message.getSenderId(), payload.totalFileSize());
     }
 
     private void handleChunk(Message message) throws IOException {
@@ -163,6 +162,7 @@ public final class FileTransferHandler
             throw e;
         }
 
+        LOG.log(System.Logger.Level.INFO, "Dosya doğrulandı ve kaydedildi: {0}, {1} B", receivedFile.senderId(), receivedFile.fileSize());
         onFileReceived.accept(receivedFile);
     }
 

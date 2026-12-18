@@ -9,6 +9,7 @@ import java.util.function.Consumer;
 
 public final class AckHandler implements MessageHandler {
 
+    private static final System.Logger LOG = System.getLogger(AckHandler.class.getName());
     private final Consumer<ReceivedAck> onAckReceived;
 
     public AckHandler(
@@ -42,6 +43,8 @@ public final class AckHandler implements MessageHandler {
                 message.getSenderName(),
                 message.getTimestamp()
         );
+
+        LOG.log(System.Logger.Level.INFO, "Teslim onayı alındı: {0}", ack.senderId());
 
         onAckReceived.accept(ack);
     }
