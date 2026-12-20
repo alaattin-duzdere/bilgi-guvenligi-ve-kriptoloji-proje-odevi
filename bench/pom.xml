@@ -20,6 +20,11 @@
             <artifactId>kex</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <dependency>
+            <groupId>securechat</groupId>
+            <artifactId>aes</artifactId>
+            <version>${project.version}</version>
+        </dependency>
     </dependencies>
 
     <artifactId>bench</artifactId>
