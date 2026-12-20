@@ -23,6 +23,8 @@ import java.util.UUID;
 
 public final class FileTransferService {
 
+    private static final System.Logger LOG = System.getLogger(FileTransferService.class.getName());
+
     private final MessageSender sender;
     private final Codec codec;
 
@@ -38,9 +40,7 @@ public final class FileTransferService {
         Objects.requireNonNull(file);
 
         if (receiverId.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Alıcı kimliği boş olamaz"
-            );
+            throw new IllegalArgumentException("Alıcı kimliği boş olamaz");
         }
 
         long fileSize = validateFile(file);
@@ -67,6 +67,7 @@ public final class FileTransferService {
                     )
             );
 
+            LOG.log(System.Logger.Level.INFO, "Dosya gönderimi başladı: {0}, {1} B, {2} parça", receiverId, fileSize, totalChunks);
             long remainingBytes = fileSize;
 
             for (int sequence = 0; sequence < totalChunks; sequence++) {
@@ -78,9 +79,7 @@ public final class FileTransferService {
                 byte[] data = input.readNBytes(expectedSize);
 
                 if (data.length != expectedSize) {
-                    throw new IOException(
-                            "Dosya boyutu transfer sırasında değişti"
-                    );
+                    throw new IOException("Dosya boyutu transfer sırasında değişti");
                 }
 
                 digest.update(data);
@@ -102,9 +101,7 @@ public final class FileTransferService {
             }
 
             if (input.read() != -1) {
-                throw new IOException(
-                        "Dosya boyutu transfer sırasında değişti"
-                );
+                throw new IOException("Dosya boyutu transfer sırasında değişti");
             }
 
             send(
@@ -112,15 +109,17 @@ public final class FileTransferService {
                     receiverId,
                     new FileEndPayload(fileId, digest.digest())
             );
+        }catch (IOException | IllegalStateException e) {
+            LOG.log(System.Logger.Level.WARNING, "Dosya gönderilemedi", e);
+            throw e;
         }
+        LOG.log(System.Logger.Level.INFO, "Dosya gönderimi tamamlandı: {0}", receiverId);
     }
 
     private long validateFile(Path file) throws IOException {
 
         if (!Files.isRegularFile(file) || !Files.isReadable(file)) {
-            throw new IllegalArgumentException(
-                    "Dosya bulunamadı veya okunamıyor"
-            );
+            throw new IllegalArgumentException("Dosya bulunamadı veya okunamıyor");
         }
 
         String fileName = file.getFileName()
@@ -128,17 +127,13 @@ public final class FileTransferService {
                 .toLowerCase(Locale.ROOT);
 
         if (!fileName.endsWith(".pdf")) {
-            throw new IllegalArgumentException(
-                    "Yalnızca PDF dosyaları gönderilebilir"
-            );
+            throw new IllegalArgumentException("Yalnızca PDF dosyaları gönderilebilir");
         }
 
         long fileSize = Files.size(file);
 
         if (fileSize <= 0 || fileSize > MAX_FILE_SIZE_BYTES) {
-            throw new IllegalArgumentException(
-                    "Dosya boyutu 0 ile 50 MiB arasında olmalıdır"
-            );
+            throw new IllegalArgumentException("Dosya boyutu 0 ile 50 MiB arasında olmalıdır");
         }
 
         return fileSize;
@@ -167,9 +162,7 @@ public final class FileTransferService {
             return MessageDigest.getInstance("SHA-256");
 
         } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(
-                    "SHA-256 algoritması bulunamadı", e
-            );
+            throw new IllegalStateException("SHA-256 algoritması bulunamadı", e);
         }
     }
 }

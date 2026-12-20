@@ -12,16 +12,14 @@ import java.util.function.Consumer;
 
 public final class ErrorHandler implements MessageHandler {
 
+    private static final System.Logger LOG = System.getLogger(ErrorHandler.class.getName());
+
     private final Codec codec;
     private final Consumer<ErrorPayload> onErrorReceived;
 
-    public ErrorHandler(
-            Codec codec,
-            Consumer<ErrorPayload> onErrorReceived) {
-
+    public ErrorHandler(Codec codec, Consumer<ErrorPayload> onErrorReceived) {
         this.codec = Objects.requireNonNull(codec);
-        this.onErrorReceived =
-                Objects.requireNonNull(onErrorReceived);
+        this.onErrorReceived = Objects.requireNonNull(onErrorReceived);
     }
 
     @Override
@@ -30,29 +28,22 @@ public final class ErrorHandler implements MessageHandler {
         Objects.requireNonNull(message);
 
         if (message.getType() != MessageType.ERROR) {
-            throw new IllegalArgumentException(
-                    "Geçersiz mesaj türü"
-            );
+            throw new IllegalArgumentException("Geçersiz mesaj türü");
         }
 
-        byte[] payload = Objects.requireNonNull(
-                message.getPayload(),
-                "Hata mesajı içeriği bulunamadı"
-        );
+        byte[] payload = Objects.requireNonNull(message.getPayload(), "Hata mesajı içeriği bulunamadı");
 
         ErrorPayload error;
 
         try {
-            error = codec.decode(
-                    payload,
-                    ErrorPayload.class
-            );
+            error = codec.decode(payload, ErrorPayload.class);
+
         } catch (CodecException e) {
-            throw new IllegalStateException(
-                    "Hata mesajı çözümlenemedi", e
-            );
+            LOG.log(System.Logger.Level.WARNING, "Hata mesajı çözümlenemedi", e);
+            throw new IllegalStateException("Hata mesajı çözümlenemedi", e);
         }
 
+        LOG.log(System.Logger.Level.WARNING, "Sunucudan hata alındı: {0}", error.code());
         onErrorReceived.accept(error);
     }
 }
