@@ -3,6 +3,7 @@ package securechat.client.channel;
 import securechat.client.net.TcpClient;
 import securechat.codec.Codec;
 import securechat.protocol.Message;
+import securechat.crypto.CommunicationMode;
 
 import java.io.IOException;
 import java.util.Objects;
@@ -20,6 +21,10 @@ public final class PlainMessageChannel implements MessageChannel {
 
     @Override
     public void send(Message message) throws IOException {
+        if(message.getMode() == null) {
+            message.setMode(CommunicationMode.INSECURE);
+        }
+
         byte[] data = codec.encode(message);
         client.send(data);
     }

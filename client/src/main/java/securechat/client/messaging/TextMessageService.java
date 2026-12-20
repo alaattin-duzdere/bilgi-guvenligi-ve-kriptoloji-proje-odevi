@@ -10,28 +10,25 @@ import java.util.Objects;
 
 public final class TextMessageService {
 
+    private static final System.Logger LOG = System.getLogger(TextMessageService.class.getName());
+
     private final MessageSender sender;
 
     public TextMessageService(MessageSender sender) {
         this.sender = Objects.requireNonNull(sender);
     }
 
-    public void sendText(String receiverId, String text)
-            throws IOException {
+    public void sendText(String receiverId, String text) throws IOException {
 
         Objects.requireNonNull(receiverId);
         Objects.requireNonNull(text);
 
         if (receiverId.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Alıcı kimliği boş olamaz"
-            );
+            throw new IllegalArgumentException("Alıcı kimliği boş olamaz");
         }
 
         if (text.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Mesaj boş olamaz"
-            );
+            throw new IllegalArgumentException("Mesaj boş olamaz");
         }
 
         Message message = new Message(
@@ -42,6 +39,13 @@ public final class TextMessageService {
                 text.getBytes(StandardCharsets.UTF_8)
         );
 
-        sender.send(message);
+        try {
+            sender.send(message);
+
+        } catch (IOException | IllegalStateException e) {
+            LOG.log(System.Logger.Level.WARNING, "Metin mesajı gönderilemedi", e);
+            throw e;
+        }
+        LOG.log(System.Logger.Level.INFO, "Metin mesajı gönderildi: {0}", receiverId);
     }
 }

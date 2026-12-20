@@ -14,55 +14,39 @@ import java.util.Optional;
 
 public final class TcpClient implements AutoCloseable {
 
+    private static final System.Logger LOG = System.getLogger(TcpClient.class.getName());
+
     private final FrameProtocol frameProtocol;
     private final Object writeLock = new Object();
 
     private volatile Connection connection;
 
-    private record Connection(
-            Socket socket,
-            InputStream in,
-            OutputStream out
-    ) {
-    }
+    private record Connection(Socket socket, InputStream in, OutputStream out) {}
 
     public TcpClient(FrameProtocol frameProtocol) {
         this.frameProtocol = Objects.requireNonNull(frameProtocol);
     }
 
-    public synchronized void connect(String host, int port)
-            throws IOException {
+    public synchronized void connect(String host, int port) throws IOException {
 
         if (isConnected()) {
-            throw new IllegalStateException(
-                    "İstemci zaten bağlı"
-            );
+            throw new IllegalStateException("İstemci zaten bağlı");
         }
 
         Socket newSocket = new Socket();
 
         try {
-            newSocket.connect(
-                    new InetSocketAddress(host, port),
-                    5000
-            );
+            newSocket.connect(new InetSocketAddress(host, port), 5000);
 
             newSocket.setTcpNoDelay(true);
 
-            InputStream in = new BufferedInputStream(
-                    newSocket.getInputStream()
-            );
+            InputStream in = new BufferedInputStream(newSocket.getInputStream());
 
-            OutputStream out = new BufferedOutputStream(
-                    newSocket.getOutputStream()
-            );
+            OutputStream out = new BufferedOutputStream(newSocket.getOutputStream());
 
-            connection = new Connection(
-                    newSocket,
-                    in,
-                    out
-            );
+            connection = new Connection(newSocket, in, out);
 
+            LOG.log(System.Logger.Level.INFO, "TCP bağlantısı kuruldu: {0}:{1}", host, Integer.toString(port));
         } catch (IOException | RuntimeException e) {
 
             try {
@@ -71,6 +55,7 @@ public final class TcpClient implements AutoCloseable {
                 e.addSuppressed(closeException);
             }
 
+            LOG.log(System.Logger.Level.WARNING, "TCP bağlantısı kurulamadı", e);
             throw e;
         }
     }
@@ -108,9 +93,7 @@ public final class TcpClient implements AutoCloseable {
                 || !active.socket().isConnected()
                 || active.socket().isClosed()) {
 
-            throw new IllegalStateException(
-                    "Sunucuya bağlı değil"
-            );
+            throw new IllegalStateException("Sunucuya bağlı değil");
         }
 
         return active;
@@ -124,7 +107,13 @@ public final class TcpClient implements AutoCloseable {
         connection = null;
 
         if (active != null) {
-            active.socket().close();
+            try {
+                active.socket().close();
+                LOG.log(System.Logger.Level.INFO, "TCP bağlantısı kapandı");
+            } catch (IOException e) {
+                LOG.log(System.Logger.Level.WARNING, "TCP bağlantısı kapatılamadı", e);
+                throw e;
+            }
         }
     }
 }

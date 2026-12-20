@@ -25,7 +25,10 @@ import securechat.crypto.kex.KeyExchangeFactory;
 import securechat.framing.LengthPrefixedFrameProtocol;
 import securechat.protocol.ErrorPayload;
 import securechat.protocol.MessageType;
+import securechat.protocol.Message;
+import securechat.client.messaging.AckMessageService;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.util.EnumMap;
@@ -82,11 +85,24 @@ public final class ChatClientFactory {
                         handshakes
                 );
 
+        AckMessageService ackMessageService = new AckMessageService(sessionManager.getMessageSender());
+
+        Consumer<String> sendAck = receiverId -> {
+            try {
+                ackMessageService.sendAck(receiverId);
+            } catch (IOException | IllegalStateException e) {
+                onError.accept(e);
+            }
+        };
+
         FileTransferHandler fileTransferHandler =
                 new FileTransferHandler(
                         codec,
                         downloadDirectory,
-                        onFileReceived,
+                        file -> {
+                            onFileReceived.accept(file);
+                            sendAck.accept(file.senderId());
+                        },
                         onError
                 );
 
@@ -94,7 +110,10 @@ public final class ChatClientFactory {
                 new MessageDispatcher(
                         Map.of(
                                 MessageType.TEXT_MESSAGE,
-                                new TextHandler(onTextReceived),
+                                new TextHandler(message -> {
+                                    onTextReceived.accept(message);
+                                    sendAck.accept(message.senderId());
+                                }),
 
                                 MessageType.FILE_START,
                                 fileTransferHandler,
