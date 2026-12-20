@@ -6,6 +6,7 @@ import securechat.crypto.AesCipher;
 import securechat.crypto.CommunicationMode;
 import securechat.crypto.KeyExchange;
 import securechat.crypto.KeyExchangeMethod;
+import securechat.crypto.aes.library.LibraryAesCipher;
 import securechat.crypto.aes.manual.ManualAesCipher;
 import securechat.crypto.kex.KeyExchangeFactory;
 import securechat.dispatch.*;
@@ -70,6 +71,7 @@ public final class Main {
         String aesName = "manual";
         AesCipher aes = switch (aesName) {
             case "manual" -> new ManualAesCipher();
+            case "library" -> new LibraryAesCipher();
             default -> throw new IllegalArgumentException("Bilinmeyen AES: " + aesName);
         };
 
