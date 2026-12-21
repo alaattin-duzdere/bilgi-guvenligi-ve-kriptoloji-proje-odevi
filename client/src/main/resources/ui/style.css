@@ -463,3 +463,47 @@
 .message-bubble .button:hover {
     -fx-background-color: #404040;
 }
+
+/* Gönderilmeyi bekleyen dosyalar */
+
+.pending-file-scroll {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-padding: 0 0 8 0;
+    -fx-pref-height: 62px;
+}
+
+.pending-file-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.pending-file-item {
+    -fx-background-color: -theme-surface;
+    -fx-background-radius: 10px;
+    -fx-border-color: -theme-border;
+    -fx-border-radius: 10px;
+    -fx-padding: 6px 10px;
+}
+
+.pending-remove-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: -theme-muted;
+    -fx-font-size: 16px;
+    -fx-padding: 0 4px;
+    -fx-cursor: hand;
+}
+
+.pending-remove-button:hover {
+    -fx-text-fill: -theme-danger;
+}
+
+.pending-clear-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: -theme-muted;
+    -fx-font-size: 12px;
+    -fx-cursor: hand;
+}
+
+.pending-clear-button:hover {
+    -fx-text-fill: -theme-danger;
+}

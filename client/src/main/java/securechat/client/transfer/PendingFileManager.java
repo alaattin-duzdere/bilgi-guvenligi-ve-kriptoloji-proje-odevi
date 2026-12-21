@@ -8,7 +8,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+import static securechat.constant.NetworkConstants.MAX_PENDING_FILES;
+
 public final class PendingFileManager {
+
     private final Map<String, LinkedHashSet<Path>> pendingFiles = new HashMap<>();
 
     public void addFiles(String receiverId, Collection<Path> files) {
@@ -20,14 +23,17 @@ public final class PendingFileManager {
         }
 
         LinkedHashSet<Path> selectedFiles =
-                pendingFiles.computeIfAbsent(
-                        receiverId,
-                        key -> new LinkedHashSet<>()
-                );
+                new LinkedHashSet<>(getFiles(receiverId));
 
         for (Path file : files) {
             selectedFiles.add(normalize(file));
+
+            if (selectedFiles.size() > MAX_PENDING_FILES) {
+                throw new IllegalArgumentException("En fazla " + MAX_PENDING_FILES + " PDF seçebilirsiniz.");
+            }
         }
+
+        pendingFiles.put(receiverId, selectedFiles);
     }
 
     public void removeFile(String receiverId, Path file) {
@@ -64,7 +70,6 @@ public final class PendingFileManager {
 
     public void clearFiles(String receiverId) {
         validateReceiverId(receiverId);
-
         pendingFiles.remove(receiverId);
     }
 
