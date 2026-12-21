@@ -7,6 +7,7 @@ import securechat.protocol.FileEndPayload;
 import securechat.protocol.FileStartPayload;
 import securechat.protocol.Message;
 import securechat.protocol.MessageType;
+import java.util.function.IntConsumer;
 import static securechat.constant.NetworkConstants.DEFAULT_CHUNK_SIZE_BYTES;
 import static securechat.constant.NetworkConstants.MAX_FILE_SIZE_BYTES;
 
@@ -33,11 +34,20 @@ public final class FileTransferService {
         this.codec = Objects.requireNonNull(codec);
     }
 
-    public void sendFile(String receiverId, Path file)
-            throws IOException {
+    public void sendFile(String receiverId, Path file) throws IOException {
+
+        sendFile(receiverId, file, percentage -> {});
+    }
+
+    public void sendFile(
+            String receiverId,
+            Path file,
+            IntConsumer progressListener
+    ) throws IOException {
 
         Objects.requireNonNull(receiverId);
         Objects.requireNonNull(file);
+        Objects.requireNonNull(progressListener);
 
         if (receiverId.isBlank()) {
             throw new IllegalArgumentException("Alıcı kimliği boş olamaz");
@@ -69,6 +79,7 @@ public final class FileTransferService {
 
             LOG.log(System.Logger.Level.INFO, "Dosya gönderimi başladı: {0}, {1} B, {2} parça", receiverId, fileSize, totalChunks);
             long remainingBytes = fileSize;
+            int lastPercentage = 0;
 
             for (int sequence = 0; sequence < totalChunks; sequence++) {
 
@@ -98,6 +109,15 @@ public final class FileTransferService {
                 );
 
                 remainingBytes -= data.length;
+
+                long sentBytes = fileSize - remainingBytes;
+
+                int percentage = (int) Math.min(99, sentBytes * 100 / fileSize);
+
+                if (percentage > lastPercentage) {
+                    lastPercentage = percentage;
+                    progressListener.accept(percentage);
+                }
             }
 
             if (input.read() != -1) {
@@ -113,6 +133,7 @@ public final class FileTransferService {
             LOG.log(System.Logger.Level.WARNING, "Dosya gönderilemedi", e);
             throw e;
         }
+        progressListener.accept(100);
         LOG.log(System.Logger.Level.INFO, "Dosya gönderimi tamamlandı: {0}", receiverId);
     }
 

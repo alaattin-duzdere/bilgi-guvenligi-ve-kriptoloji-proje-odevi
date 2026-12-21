@@ -13,6 +13,8 @@ import javafx.scene.layout.*;
 import javafx.scene.shape.Circle;
 import javafx.stage.FileChooser;
 import javafx.util.Duration;
+import java.io.File;
+import java.util.List;
 
 import securechat.client.ChatClient;
 import securechat.client.conversation.*;
@@ -21,8 +23,7 @@ import securechat.client.session.SessionState;
 import securechat.crypto.CommunicationMode;
 import securechat.crypto.KeyExchangeMethod;
 import securechat.client.transfer.PendingFileManager;
-import java.io.File;
-import java.util.List;
+import javafx.animation.PauseTransition;
 
 import java.awt.Desktop;
 import java.nio.file.Path;
@@ -33,6 +34,17 @@ import java.util.concurrent.Callable;
 import java.util.function.Consumer;
 
 public final class ChatController {
+
+    @FXML
+    private VBox transferProgressPanel;
+
+    @FXML
+    private Label transferFileNameLabel,
+            transferFileCountLabel,
+            transferPercentageLabel;
+
+    @FXML
+    private ProgressBar transferProgressBar;
 
     @FXML
     private VBox connectionPanel, messageContainer, emptyChatPane;
@@ -77,6 +89,7 @@ public final class ChatController {
 
     private final ConversationManager conversations = new ConversationManager();
     private final PendingFileManager pendingFileManager = new PendingFileManager();
+    private final PauseTransition progressHideDelay = new PauseTransition(Duration.seconds(1));
 
     private ChatClient client;
     private ClientSession session;
@@ -156,6 +169,13 @@ public final class ChatController {
                 refreshPendingFiles();
             });
         });
+
+        transferProgressPanel.managedProperty()
+                .bind(transferProgressPanel.visibleProperty());
+
+        progressHideDelay.setOnFinished(e ->
+                transferProgressPanel.setVisible(false)
+        );
 
         monitor.setCycleCount(Timeline.INDEFINITE);
         monitor.play();
@@ -476,11 +496,29 @@ public final class ChatController {
         long id = generation;
 
         sendingFiles = true;
+        progressHideDelay.stop();
         updateControls();
 
         background(() -> {
-            for (Path file : files) {
-                current.sendFile(peer, file);
+            for (int i = 0; i < files.size(); i++) {
+                Path file = files.get(i);
+                int fileIndex = i + 1;
+
+                onUi(id, () ->
+                        showTransferProgress(
+                                file,
+                                fileIndex,
+                                files.size()
+                        )
+                );
+
+                current.sendFile(
+                        peer,
+                        file,
+                        percentage -> onUi(id, () ->
+                                updateTransferProgress(percentage)
+                        )
+                );
 
                 ConversationMessage message = new ConversationMessage(
                         sender.clientId(),
@@ -507,6 +545,7 @@ public final class ChatController {
 
             sendingFiles = false;
             updateControls();
+            progressHideDelay.playFromStart();
 
         }, error -> {
             if (id != generation) {
@@ -514,10 +553,36 @@ public final class ChatController {
             }
 
             sendingFiles = false;
+            transferProgressPanel.setVisible(false);
             updateControls();
 
             showError("Dosya gönderilemedi: " + error.getMessage());
         });
+    }
+
+    private void showTransferProgress(
+            Path file,
+            int fileIndex,
+            int totalFiles
+    ) {
+        progressHideDelay.stop();
+
+        transferFileNameLabel.setText(
+                file.getFileName().toString()
+        );
+
+        transferFileCountLabel.setText(
+                fileIndex + "/" + totalFiles
+        );
+
+        updateTransferProgress(0);
+
+        transferProgressPanel.setVisible(true);
+    }
+
+    private void updateTransferProgress(int percentage) {
+        transferProgressBar.setProgress(percentage / 100.0);
+        transferPercentageLabel.setText("%" + percentage);
     }
 
     private void refreshChat() {
@@ -616,6 +681,9 @@ public final class ChatController {
         busy = false;
         sendingText = false;
         sendingFiles = false;
+        progressHideDelay.stop();
+        transferProgressPanel.setVisible(false);
+        updateTransferProgress(0);
 
         conversations.clear();
         pendingFileManager.clear();

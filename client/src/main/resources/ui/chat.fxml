@@ -300,6 +300,35 @@
 
                 <bottom>
                     <VBox styleClass="message-input-panel">
+                        <VBox fx:id="transferProgressPanel"
+                              visible="false"
+                              managed="false"
+                              spacing="8"
+                              styleClass="transfer-progress-panel">
+
+                            <HBox alignment="CENTER_LEFT" spacing="12">
+
+                                <Label fx:id="transferFileNameLabel"
+                                       maxWidth="Infinity"
+                                       HBox.hgrow="ALWAYS"
+                                       styleClass="transfer-file-name"/>
+
+                                <Label fx:id="transferFileCountLabel"
+                                       styleClass="transfer-file-count"/>
+
+                                <Label fx:id="transferPercentageLabel"
+                                       minWidth="42"
+                                       alignment="CENTER_RIGHT"
+                                       styleClass="transfer-percentage"/>
+
+                            </HBox>
+
+                            <ProgressBar fx:id="transferProgressBar"
+                                         progress="0"
+                                         maxWidth="Infinity"
+                                         styleClass="transfer-progress-bar"/>
+
+                        </VBox>
 
                         <HBox fx:id="pendingFilePanel"
                               alignment="CENTER_LEFT"
