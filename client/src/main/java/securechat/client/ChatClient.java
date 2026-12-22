@@ -12,6 +12,7 @@ import securechat.crypto.KeyExchangeMethod;
 import securechat.client.transfer.FileTransferService;
 import securechat.client.transfer.FileTransferHandler;
 import securechat.codec.Codec;
+import java.util.function.IntConsumer;
 
 import java.nio.file.Path;
 import java.io.IOException;
@@ -118,15 +119,27 @@ public final class ChatClient implements AutoCloseable {
     }
 
     public void sendFile(String receiverId, Path file) throws IOException {
+
+        sendFile(receiverId, file, percentage -> {});
+    }
+
+    public void sendFile(
+            String receiverId,
+            Path file,
+            IntConsumer progressListener
+    ) throws IOException {
+
         if (codec == null) {
-            throw new IllegalStateException(
-                    "Dosya transferi yapılandırılmadı"
-            );
+            throw new IllegalStateException("Dosya transferi yapılandırılmadı");
         }
 
-        FileTransferService fileTransferService = new FileTransferService(sessionManager.getSessionBoundSender(), codec);
+        FileTransferService fileTransferService =
+                new FileTransferService(
+                        sessionManager.getSessionBoundSender(),
+                        codec
+                );
 
-        fileTransferService.sendFile(receiverId, file);
+        fileTransferService.sendFile(receiverId, file, progressListener);
     }
 
     private void handleDisconnect() {
@@ -165,8 +178,7 @@ public final class ChatClient implements AutoCloseable {
         sessionManager.disconnect();
     }
 
-    public boolean awaitTermination(Duration timeout)
-            throws InterruptedException {
+    public boolean awaitTermination(Duration timeout) throws InterruptedException {
 
         return listenerManager.awaitTermination(timeout);
     }

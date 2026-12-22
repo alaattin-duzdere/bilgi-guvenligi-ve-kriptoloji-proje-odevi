@@ -13,6 +13,8 @@ import javafx.scene.layout.*;
 import javafx.scene.shape.Circle;
 import javafx.stage.FileChooser;
 import javafx.util.Duration;
+import java.io.File;
+import java.util.List;
 
 import securechat.client.ChatClient;
 import securechat.client.conversation.*;
@@ -20,6 +22,8 @@ import securechat.client.session.ClientSession;
 import securechat.client.session.SessionState;
 import securechat.crypto.CommunicationMode;
 import securechat.crypto.KeyExchangeMethod;
+import securechat.client.transfer.PendingFileManager;
+import javafx.animation.PauseTransition;
 
 import java.awt.Desktop;
 import java.nio.file.Path;
@@ -30,6 +34,17 @@ import java.util.concurrent.Callable;
 import java.util.function.Consumer;
 
 public final class ChatController {
+
+    @FXML
+    private VBox transferProgressPanel;
+
+    @FXML
+    private Label transferFileNameLabel,
+            transferFileCountLabel,
+            transferPercentageLabel;
+
+    @FXML
+    private ProgressBar transferProgressBar;
 
     @FXML
     private VBox connectionPanel, messageContainer, emptyChatPane;
@@ -66,11 +81,19 @@ public final class ChatController {
     @FXML
     private ScrollPane messageScrollPane;
 
+    @FXML
+    private HBox pendingFilePanel, pendingFileContainer;
+
+    @FXML
+    private Button clearFilesButton;
+
     private final ConversationManager conversations = new ConversationManager();
+    private final PendingFileManager pendingFileManager = new PendingFileManager();
+    private final PauseTransition progressHideDelay = new PauseTransition(Duration.seconds(1));
 
     private ChatClient client;
     private ClientSession session;
-    private boolean busy, sending, refreshing;
+    private boolean busy, sendingText, sendingFiles, refreshing;
     private volatile boolean closing;
     private long generation;
     private Timeline monitor;
@@ -107,21 +130,10 @@ public final class ChatController {
 
         newConversationButton.setOnAction(e -> newConversation());
         receiverIdField.setOnAction(e -> newConversation());
-        sendMessageButton.setOnAction(e -> send(null));
-        messageField.setOnAction(e -> send(null));
+        sendMessageButton.setOnAction(e -> send());
+        messageField.setOnAction(e -> sendText());
 
-        sendFileButton.setOnAction(e -> {
-            FileChooser chooser = new FileChooser();
-            chooser.setTitle("PDF seç");
-            chooser.getExtensionFilters().add(
-                    new FileChooser.ExtensionFilter("PDF", "*.pdf", "*.PDF"));
-
-            var file = chooser.showOpenDialog(sendFileButton.getScene().getWindow());
-
-            if (file != null) {
-                send(file.toPath());
-            }
-        });
+        sendFileButton.setOnAction(e -> selectFiles());
 
         conversationList.setCellFactory(list -> new ListCell<>() {
             @Override
@@ -147,6 +159,23 @@ public final class ChatController {
                 reset();
             }
         }));
+
+        pendingFilePanel.managedProperty()
+                .bind(pendingFilePanel.visibleProperty());
+
+        clearFilesButton.setOnAction(e -> {
+            conversations.getActiveConversation().ifPresent(active -> {
+                pendingFileManager.clearFiles(active.getPeerId());
+                refreshPendingFiles();
+            });
+        });
+
+        transferProgressPanel.managedProperty()
+                .bind(transferProgressPanel.visibleProperty());
+
+        progressHideDelay.setOnFinished(e ->
+                transferProgressPanel.setVisible(false)
+        );
 
         monitor.setCycleCount(Timeline.INDEFINITE);
         monitor.play();
@@ -300,16 +329,104 @@ public final class ChatController {
         refreshChat();
     }
 
-    private void send(Path file) {
+    private void selectFiles() {
         var active = conversations.getActiveConversation().orElse(null);
 
-        if (active == null || session == null || busy || sending) {
+        if (active == null || session == null || busy || sendingFiles) {
             return;
         }
 
-        String text = file == null ? messageField.getText() : null;
+        long id = generation;
 
-        if (file == null && text.isBlank()) {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("PDF dosyaları seç");
+
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF dosyaları", "*.pdf", "*.PDF"));
+
+        List<File> files = chooser.showOpenMultipleDialog(
+                sendFileButton.getScene().getWindow()
+        );
+
+        if (files == null || files.isEmpty() || id != generation) {
+            return;
+        }
+
+        try {
+            pendingFileManager.addFiles(
+                    active.getPeerId(),
+                    files.stream()
+                            .map(File::toPath)
+                            .toList()
+            );
+
+            refreshPendingFiles();
+
+        } catch (IllegalArgumentException e) {
+            showError(e.getMessage());
+        }
+    }
+
+    private void refreshPendingFiles() {
+        pendingFileContainer.getChildren().clear();
+
+        var active = conversations.getActiveConversation().orElse(null);
+
+        if (active == null) {
+            pendingFilePanel.setVisible(false);
+            return;
+        }
+
+        String receiverId = active.getPeerId();
+
+        List<Path> files = pendingFileManager.getFiles(receiverId);
+
+        pendingFilePanel.setVisible(!files.isEmpty());
+
+        for (Path file : files) {
+            Label fileName = new Label(file.getFileName().toString());
+
+            Button removeButton = new Button("×");
+            removeButton.getStyleClass().add("pending-remove-button");
+
+            removeButton.setOnAction(e -> {
+                pendingFileManager.removeFile(receiverId, file);
+                refreshPendingFiles();
+            });
+
+            HBox fileItem = new HBox(8, fileName, removeButton);
+            fileItem.setAlignment(Pos.CENTER_LEFT);
+            fileItem.getStyleClass().add("pending-file-item");
+
+            pendingFileContainer.getChildren().add(fileItem);
+        }
+    }
+
+    private void send() {
+        var active = conversations.getActiveConversation().orElse(null);
+
+        if (active == null || session == null || busy) {
+            return;
+        }
+
+        if (!sendingFiles &&
+                pendingFileManager.hasFiles(active.getPeerId())) {
+            sendFiles();
+            return;
+        }
+
+        sendText();
+    }
+
+    private void sendText() {
+        var active = conversations.getActiveConversation().orElse(null);
+
+        if (active == null || session == null || busy || sendingText) {
+            return;
+        }
+
+        String text = messageField.getText();
+
+        if (text.isBlank()) {
             return;
         }
 
@@ -318,46 +435,154 @@ public final class ChatController {
         ClientSession sender = session;
         long id = generation;
 
-        sending = true;
+        sendingText = true;
         updateControls();
 
         background(() -> {
-            if (file == null) {
-                current.sendText(peer, text);
-            } else {
-                current.sendFile(peer, file);
-            }
+            current.sendText(peer, text);
 
             return new ConversationMessage(
                     sender.clientId(),
                     sender.displayName(),
                     text,
-                    file,
+                    null,
                     System.currentTimeMillis(),
                     true
             );
+
         }, message -> {
             if (id != generation) {
                 return;
             }
 
-            sending = false;
+            sendingText = false;
             conversations.addOutgoingMessage(peer, message);
 
-            if (file == null && text.equals(messageField.getText())) {
+            if (text.equals(messageField.getText())) {
                 messageField.clear();
             }
 
             refreshChat();
+
         }, error -> {
             if (id != generation) {
                 return;
             }
 
-            sending = false;
+            sendingText = false;
             updateControls();
-            showError("Gönderilemedi: " + error.getMessage());
+
+            showError("Mesaj gönderilemedi: " + error.getMessage());
         });
+    }
+
+    private void sendFiles() {
+        var active = conversations.getActiveConversation().orElse(null);
+
+        if (active == null || session == null || busy || sendingFiles) {
+            return;
+        }
+
+        String peer = active.getPeerId();
+
+        List<Path> files = pendingFileManager.getFiles(peer);
+
+        if (files.isEmpty()) {
+            return;
+        }
+
+        ChatClient current = client;
+        ClientSession sender = session;
+        long id = generation;
+
+        sendingFiles = true;
+        progressHideDelay.stop();
+        updateControls();
+
+        background(() -> {
+            for (int i = 0; i < files.size(); i++) {
+                Path file = files.get(i);
+                int fileIndex = i + 1;
+
+                onUi(id, () ->
+                        showTransferProgress(
+                                file,
+                                fileIndex,
+                                files.size()
+                        )
+                );
+
+                current.sendFile(
+                        peer,
+                        file,
+                        percentage -> onUi(id, () ->
+                                updateTransferProgress(percentage)
+                        )
+                );
+
+                ConversationMessage message = new ConversationMessage(
+                        sender.clientId(),
+                        sender.displayName(),
+                        null,
+                        file,
+                        System.currentTimeMillis(),
+                        true
+                );
+
+                onUi(id, () -> {
+                    pendingFileManager.removeFile(peer, file);
+                    conversations.addOutgoingMessage(peer, message);
+                    refreshChat();
+                });
+            }
+
+            return null;
+
+        }, result -> {
+            if (id != generation) {
+                return;
+            }
+
+            sendingFiles = false;
+            updateControls();
+            progressHideDelay.playFromStart();
+
+        }, error -> {
+            if (id != generation) {
+                return;
+            }
+
+            sendingFiles = false;
+            transferProgressPanel.setVisible(false);
+            updateControls();
+
+            showError("Dosya gönderilemedi: " + error.getMessage());
+        });
+    }
+
+    private void showTransferProgress(
+            Path file,
+            int fileIndex,
+            int totalFiles
+    ) {
+        progressHideDelay.stop();
+
+        transferFileNameLabel.setText(
+                file.getFileName().toString()
+        );
+
+        transferFileCountLabel.setText(
+                fileIndex + "/" + totalFiles
+        );
+
+        updateTransferProgress(0);
+
+        transferProgressPanel.setVisible(true);
+    }
+
+    private void updateTransferProgress(int percentage) {
+        transferProgressBar.setProgress(percentage / 100.0);
+        transferPercentageLabel.setText("%" + percentage);
     }
 
     private void refreshChat() {
@@ -418,6 +643,7 @@ public final class ChatController {
             Platform.runLater(() -> messageScrollPane.setVvalue(1));
         }
 
+        refreshPendingFiles();
         updateControls();
     }
 
@@ -425,7 +651,7 @@ public final class ChatController {
         boolean connected = session != null && !busy;
         boolean locked = client != null || busy;
         boolean insecure = communicationModeBox.getValue() == CommunicationMode.INSECURE;
-        boolean canSend = connected && !sending && conversations.getActiveConversation().isPresent();
+        boolean canSend = connected && conversations.getActiveConversation().isPresent();
 
         hostField.setDisable(locked);
         portField.setDisable(locked);
@@ -441,9 +667,11 @@ public final class ChatController {
         receiverIdField.setDisable(!connected);
         newConversationButton.setDisable(!connected);
 
-        messageField.setDisable(!canSend);
-        sendMessageButton.setDisable(!canSend);
-        sendFileButton.setDisable(!canSend);
+        messageField.setDisable(!canSend || sendingText);
+        sendMessageButton.setDisable(!canSend || sendingText);
+        sendFileButton.setDisable(!canSend || sendingFiles);
+
+        pendingFilePanel.setDisable(!canSend || sendingFiles);
     }
 
     private void reset() {
@@ -451,9 +679,14 @@ public final class ChatController {
         client = null;
         session = null;
         busy = false;
-        sending = false;
+        sendingText = false;
+        sendingFiles = false;
+        progressHideDelay.stop();
+        transferProgressPanel.setVisible(false);
+        updateTransferProgress(0);
 
         conversations.clear();
+        pendingFileManager.clear();
         clientIdField.clear();
         receiverIdField.clear();
         messageField.clear();

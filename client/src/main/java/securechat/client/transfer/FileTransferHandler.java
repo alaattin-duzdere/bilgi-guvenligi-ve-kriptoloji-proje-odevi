@@ -18,7 +18,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 
-public final class FileTransferHandler implements MessageHandler, AutoCloseable {
+public final class  FileTransferHandler implements MessageHandler, AutoCloseable {
 
     private static final System.Logger LOG = System.getLogger(FileTransferHandler.class.getName());
 
