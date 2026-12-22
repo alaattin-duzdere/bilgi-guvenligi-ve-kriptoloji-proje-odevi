@@ -3,7 +3,6 @@ package securechat.client.ui;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
-import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
@@ -30,8 +29,7 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.concurrent.Callable;
-import java.util.function.Consumer;
+import securechat.client.ui.util.BackgroundTaskRunner;
 
 public final class ChatController {
 
@@ -88,6 +86,7 @@ public final class ChatController {
     private Button clearFilesButton;
 
     private final ConversationManager conversations = new ConversationManager();
+    private final BackgroundTaskRunner taskRunner = new BackgroundTaskRunner();
     private final PendingFileManager pendingFileManager = new PendingFileManager();
     private final PauseTransition progressHideDelay = new PauseTransition(Duration.seconds(1));
 
@@ -245,7 +244,7 @@ public final class ChatController {
         updateControls();
         status("Bağlanılıyor...", "#EAB308");
 
-        background(() -> {
+        taskRunner.run(() -> {
             ClientSession result = current.connect(host, port, name, mode, kex);
 
             if (closing) {
@@ -293,7 +292,7 @@ public final class ChatController {
         updateControls();
         status("Bağlantı kesiliyor...", "#EAB308");
 
-        background(() -> {
+        taskRunner.run(() -> {
             current.disconnect();
 
             if (!current.awaitTermination(java.time.Duration.ofSeconds(5))) {
@@ -438,7 +437,7 @@ public final class ChatController {
         sendingText = true;
         updateControls();
 
-        background(() -> {
+        taskRunner.run(() -> {
             current.sendText(peer, text);
 
             return new ConversationMessage(
@@ -499,7 +498,7 @@ public final class ChatController {
         progressHideDelay.stop();
         updateControls();
 
-        background(() -> {
+        taskRunner.run(() -> {
             for (int i = 0; i < files.size(); i++) {
                 Path file = files.get(i);
                 int fileIndex = i + 1;
@@ -618,7 +617,7 @@ public final class ChatController {
                     Button open = new Button("PDF · " + message.filePath().getFileName());
                     open.setWrapText(true);
 
-                    open.setOnAction(e -> background(() -> {
+                    open.setOnAction(e -> taskRunner.run(() -> {
                         Desktop.getDesktop().open(message.filePath().toFile());
                         return null;
                     }, result -> {}, error ->
@@ -706,38 +705,11 @@ public final class ChatController {
     }
 
     private void onUi(long id, Runnable action) {
-        Platform.runLater(() -> {
-            if (!closing && id == generation) {
+        taskRunner.runOnUi(() -> {
+            if (id == generation) {
                 action.run();
             }
         });
-    }
-
-    private <T> void background(
-            Callable<T> work,
-            Consumer<T> success,
-            Consumer<Throwable> failure
-    ) {
-        Task<T> task = new Task<>() {
-            @Override
-            protected T call() throws Exception {
-                return work.call();
-            }
-        };
-
-        task.setOnSucceeded(e -> {
-            if (!closing) {
-                success.accept(task.getValue());
-            }
-        });
-
-        task.setOnFailed(e -> {
-            if (!closing) {
-                failure.accept(task.getException());
-            }
-        });
-
-        Thread.ofPlatform().daemon(true).start(task);
     }
 
     private void showError(String message) {
@@ -753,6 +725,7 @@ public final class ChatController {
         closing = true;
         ++generation;
         monitor.stop();
+        taskRunner.close();
 
         ChatClient current = client;
 
