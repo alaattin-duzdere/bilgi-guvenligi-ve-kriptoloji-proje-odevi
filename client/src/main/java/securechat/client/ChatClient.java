@@ -7,19 +7,19 @@ import securechat.client.messaging.TextMessageService;
 import securechat.client.session.ClientSession;
 import securechat.client.session.ClientSessionManager;
 import securechat.client.session.SessionState;
+import securechat.client.transfer.FileTransferHandler;
+import securechat.client.transfer.FileTransferService;
+import securechat.codec.Codec;
 import securechat.crypto.CommunicationMode;
 import securechat.crypto.KeyExchangeMethod;
-import securechat.client.transfer.FileTransferService;
-import securechat.client.transfer.FileTransferHandler;
-import securechat.codec.Codec;
-import java.util.function.IntConsumer;
 
-import java.nio.file.Path;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 public final class ChatClient implements AutoCloseable {
 
@@ -31,6 +31,9 @@ public final class ChatClient implements AutoCloseable {
     private final Codec codec;
     private final FileTransferHandler fileTransferHandler;
 
+    private volatile Runnable onConnectionLost = () -> {};
+    private volatile boolean disconnectRequested;
+
     public ChatClient(
             ClientSessionManager sessionManager,
             MessageDispatcher dispatcher,
@@ -39,12 +42,10 @@ public final class ChatClient implements AutoCloseable {
         this.sessionManager = Objects.requireNonNull(sessionManager);
         this.dispatcher = Objects.requireNonNull(dispatcher);
         this.errorHandler = Objects.requireNonNull(errorHandler);
-
         this.codec = null;
         this.fileTransferHandler = null;
 
         this.listenerManager = new MessageListenerManager();
-
         this.textMessageService = new TextMessageService(
                 sessionManager.getMessageSender()
         );
@@ -64,10 +65,13 @@ public final class ChatClient implements AutoCloseable {
         this.fileTransferHandler = Objects.requireNonNull(fileTransferHandler);
 
         this.listenerManager = new MessageListenerManager();
-
         this.textMessageService = new TextMessageService(
                 sessionManager.getMessageSender()
         );
+    }
+
+    public void setOnConnectionLost(Runnable action) {
+        this.onConnectionLost = Objects.requireNonNull(action);
     }
 
     public synchronized ClientSession connect(
@@ -79,15 +83,15 @@ public final class ChatClient implements AutoCloseable {
     ) throws IOException {
 
         if (listenerManager.isRunning()) {
-            throw new IllegalStateException("Önceki mesaj dinleyicisi henüz sonlanmadı");
+            throw new IllegalStateException(
+                    "Önceki mesaj dinleyicisi henüz sonlanmadı"
+            );
         }
 
+        disconnectRequested = false;
+
         ClientSession session = sessionManager.connect(
-                host,
-                port,
-                displayName,
-                mode,
-                kexMethod
+                host, port, displayName, mode, kexMethod
         );
 
         try {
@@ -103,7 +107,6 @@ public final class ChatClient implements AutoCloseable {
             return session;
 
         } catch (RuntimeException e) {
-
             try {
                 sessionManager.disconnect();
             } catch (IOException closeException) {
@@ -119,7 +122,6 @@ public final class ChatClient implements AutoCloseable {
     }
 
     public void sendFile(String receiverId, Path file) throws IOException {
-
         sendFile(receiverId, file, percentage -> {});
     }
 
@@ -133,17 +135,14 @@ public final class ChatClient implements AutoCloseable {
             throw new IllegalStateException("Dosya transferi yapılandırılmadı");
         }
 
-        FileTransferService fileTransferService =
-                new FileTransferService(
-                        sessionManager.getSessionBoundSender(),
-                        codec
-                );
+        FileTransferService fileTransferService = new FileTransferService(
+                sessionManager.getSessionBoundSender(), codec
+        );
 
         fileTransferService.sendFile(receiverId, file, progressListener);
     }
 
     private void handleDisconnect() {
-
         IOException failure = null;
 
         try {
@@ -155,9 +154,7 @@ public final class ChatClient implements AutoCloseable {
         if (fileTransferHandler != null) {
             try {
                 fileTransferHandler.close();
-
             } catch (IOException e) {
-
                 if (failure == null) {
                     failure = e;
                 } else {
@@ -166,20 +163,25 @@ public final class ChatClient implements AutoCloseable {
             }
         }
 
-        if (failure != null) {
-            errorHandler.accept(failure);
+        try {
+            if (failure != null) {
+                errorHandler.accept(failure);
+            }
+        } finally {
+            if (!disconnectRequested) {
+                onConnectionLost.run();
+            }
         }
     }
 
     public synchronized void disconnect() throws IOException {
-
+        disconnectRequested = true;
         listenerManager.requestStop();
-
         sessionManager.disconnect();
     }
 
-    public boolean awaitTermination(Duration timeout) throws InterruptedException {
-
+    public boolean awaitTermination(Duration timeout)
+            throws InterruptedException {
         return listenerManager.awaitTermination(timeout);
     }
 
