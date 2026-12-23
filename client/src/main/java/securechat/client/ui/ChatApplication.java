@@ -3,7 +3,11 @@ package securechat.client.ui;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
+import javafx.scene.paint.Color;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
+
+import securechat.client.ui.component.SecureChatLogo;
 
 import java.util.Objects;
 
@@ -21,7 +25,18 @@ public final class ChatApplication extends Application {
                 )
         );
 
-        Scene scene = new Scene(loader.load(), 1100, 720);
+        var screen = Screen.getPrimary().getVisualBounds();
+
+        double width = Math.min(1280, screen.getWidth() * 0.92);
+        double height = Math.min(900, screen.getHeight() * 0.90);
+
+        Scene scene = new Scene(
+                loader.load(),
+                width,
+                height
+        );
+
+        scene.setFill(Color.web("#080808"));
 
         controller = loader.getController();
 
@@ -33,9 +48,22 @@ public final class ChatApplication extends Application {
         );
 
         stage.setTitle("SecureChat");
-        stage.setMinWidth(800);
-        stage.setMinHeight(550);
+
+        stage.getIcons().addAll(
+                SecureChatLogo.createIcon(16),
+                SecureChatLogo.createIcon(24),
+                SecureChatLogo.createIcon(32),
+                SecureChatLogo.createIcon(48),
+                SecureChatLogo.createIcon(64),
+                SecureChatLogo.createIcon(128),
+                SecureChatLogo.createIcon(256)
+        );
+
+        stage.setMinWidth(900);
+        stage.setMinHeight(600);
+
         stage.setScene(scene);
+        stage.centerOnScreen();
         stage.show();
     }
 
