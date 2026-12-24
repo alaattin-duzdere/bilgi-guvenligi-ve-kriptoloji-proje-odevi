@@ -1,22 +1,40 @@
-/* Renk paleti ve genel görünüm */
+/* =========================================
+   SECURECHAT - RENK PALETİ
+   ========================================= */
 
-.app-root {
-    -theme-background: #101010;
-    -theme-sidebar: #171717;
-    -theme-surface: #1C1C1C;
-    -theme-control: #242424;
-    -theme-hover: #2D2D2D;
-    -theme-border: #303030;
-    -theme-text: #EDEDED;
-    -theme-muted: #969696;
-    -theme-danger: #F87171;
+.root {
+    -theme-background: #080808;
+    -theme-sidebar: #171719;
+    -theme-surface: #1d1d1f;
+    -theme-control: #28282a;
+    -theme-hover: #303032;
+    -theme-selected: #343436;
+    -theme-border: #424244;
 
-    -fx-background-color: -theme-background;
+    -theme-text: #f5f5f5;
+    -theme-secondary: #d2d2d4;
+    -theme-muted: #969699;
+
+    -theme-incoming: #262628;
+    -theme-outgoing: #f7f7f7;
+
+    -theme-danger: #f04e4e;
+    -theme-success: #34a342;
+
     -fx-font-family: "Segoe UI";
-    -fx-font-size: 13px;
-    -fx-accent: #D4D4D4;
+    -fx-font-size: 14px;
+
+    -fx-base: -theme-surface;
+    -fx-background: -theme-background;
+    -fx-control-inner-background: -theme-control;
+    -fx-text-background-color: -theme-text;
+
     -fx-focus-color: transparent;
     -fx-faint-focus-color: transparent;
+}
+
+.app-root, .chat-panel {
+    -fx-background-color: -theme-background;
 }
 
 .label {
@@ -24,192 +42,614 @@
 }
 
 .secondary-text {
+    -fx-text-fill: -theme-secondary;
+    -fx-font-size: 15px;
+}
+
+.muted-text {
     -fx-text-fill: -theme-muted;
-    -fx-font-size: 12px;
+    -fx-font-size: 14px;
+}
+
+.section-title {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+}
+
+.divider {
+    -fx-background-color: -theme-border;
+    -fx-min-height: 1px;
+    -fx-max-height: 1px;
+}
+
+.vertical-divider, .file-divider {
+    -fx-background-color: #68686a;
+    -fx-min-width: 1px;
+    -fx-max-width: 1px;
+    -fx-pref-height: 32px;
+    -fx-max-height: 32px;
 }
 
 
-/* Üst başlık */
+/* =========================================
+   SOL MENÜ
+   ========================================= */
 
-.header {
+.sidebar {
     -fx-background-color: -theme-sidebar;
-    -fx-padding: 10px 18px;
-    -fx-border-color: transparent transparent -theme-border transparent;
+    -fx-padding: 0 16 22 16;
 }
 
-.app-title {
+.brand-header {
+    -fx-padding: 0 5;
+    -fx-min-height: 82px;
+    -fx-pref-height: 82px;
+}
+
+.brand-title {
+    -fx-font-size: 27px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.sidebar-footer {
+    -fx-padding: 12 3 0 3;
+}
+
+.profile-name {
+    -fx-font-size: 19px;
+    -fx-font-weight: bold;
+}
+
+.connection-title {
     -fx-font-size: 17px;
     -fx-font-weight: bold;
 }
 
-.connection-status {
-    -fx-text-fill: -theme-muted;
-    -fx-font-size: 12px;
-}
-
-.status-indicator {
-    -fx-fill: -theme-muted;
-}
-
-
-/* Paneller */
-
-.connection-panel {
-    -fx-background-color: -theme-sidebar;
-    -fx-padding: 18px;
-    -fx-border-color: transparent -theme-border transparent transparent;
-}
-
-.conversation-panel {
-    -fx-background-color: -theme-sidebar;
-    -fx-padding: 18px 12px;
-    -fx-border-color: transparent -theme-border transparent transparent;
-}
-
-.chat-panel {
-    -fx-background-color: -theme-background;
-}
-
-.section-title {
-    -fx-font-size: 16px;
-    -fx-font-weight: bold;
-}
-
-.group-title {
-    -fx-font-size: 10px;
-    -fx-font-weight: bold;
-    -fx-text-fill: -theme-muted;
-}
-
-.field-label {
-    -fx-font-size: 12px;
-    -fx-text-fill: -theme-muted;
-}
-
-
-/* Metin giriş alanları */
-
-.text-field {
-    -fx-background-color: -theme-control;
-    -fx-background-radius: 5px;
-    -fx-border-radius: 5px;
-    -fx-border-color: -theme-border;
+.security-text {
+    -fx-font-size: 14px;
     -fx-text-fill: -theme-text;
-    -fx-prompt-text-fill: -theme-muted;
-    -fx-padding: 8px 10px;
-    -fx-highlight-fill: #525252;
-    -fx-highlight-text-fill: #FFFFFF;
 }
 
-.text-field:focused {
-    -fx-border-color: #737373;
+.avatar {
+    -fx-background-color: linear-gradient(to bottom right, #626265, #49494b);
+    -fx-background-radius: 100px;
+
+    -fx-min-width: 48px;
+    -fx-pref-width: 48px;
+    -fx-max-width: 48px;
+
+    -fx-min-height: 48px;
+    -fx-pref-height: 48px;
+    -fx-max-height: 48px;
+
+    -fx-alignment: center;
+    -fx-font-size: 23px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
 }
 
-.text-field:disabled {
-    -fx-opacity: 0.45;
-}
 
+/* =========================================
+   GENEL BUTONLAR VE SİMGELER
+   ========================================= */
 
-/* Genel buton davranışları */
-
-.button {
+.button, .toggle-button {
     -fx-background-color: transparent;
+    -fx-background-radius: 9px;
+    -fx-background-insets: 0;
     -fx-text-fill: -theme-text;
-    -fx-background-radius: 5px;
-    -fx-padding: 8px 12px;
     -fx-cursor: hand;
+    -fx-padding: 8px 12px;
 }
 
 .button:hover {
     -fx-background-color: -theme-hover;
 }
 
-.button:disabled {
-    -fx-opacity: 0.35;
+.button:disabled, .toggle-button:disabled {
+    -fx-opacity: 0.4;
     -fx-cursor: default;
 }
 
+.outline-button {
+    -fx-border-color: #a5a5a8;
+    -fx-border-width: 1px;
+    -fx-border-radius: 10px;
+    -fx-background-radius: 10px;
+    -fx-min-width: 36px;
+    -fx-min-height: 36px;
+    -fx-padding: 6px;
+}
 
-/* Ana işlem butonu */
+.outline-button:hover {
+    -fx-background-color: #353537;
+    -fx-border-color: white;
+}
+
+.line-icon, .icon, .attachment-icon {
+    -fx-fill: transparent;
+    -fx-stroke: -theme-text;
+    -fx-stroke-width: 1.8px;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+
+.icon-button {
+    -fx-padding: 8px;
+}
 
 .primary-button {
-    -fx-background-color: #EDEDED;
-    -fx-text-fill: #171717;
+    -fx-background-color: -theme-outgoing;
+    -fx-text-fill: #111111;
     -fx-font-weight: bold;
     -fx-padding: 9px 14px;
 }
 
 .primary-button:hover {
-    -fx-background-color: #D4D4D4;
+    -fx-background-color: #dcdcdf;
 }
-
-.primary-button:pressed {
-    -fx-background-color: #BFBFBF;
-}
-
-
-/* Bağlantıyı kesme butonu */
 
 .danger-button {
-    -fx-background-color: transparent;
-    -fx-text-fill: -theme-danger;
-    -fx-font-size: 12px;
+    -fx-background-color: #3b2225;
+    -fx-text-fill: #ff7777;
+    -fx-padding: 10px 16px;
 }
 
 .danger-button:hover {
-    -fx-background-color: #302020;
+    -fx-background-color: #512a2e;
 }
 
 
-/* İkon butonları */
+/* =========================================
+   BAĞLANTI ANAHTARI
+   ========================================= */
 
-.icon-button {
+.connection-switch {
+    -fx-background-color: #505052;
+    -fx-background-radius: 30px;
+
+    -fx-min-width: 50px;
+    -fx-pref-width: 50px;
+    -fx-max-width: 50px;
+
+    -fx-min-height: 26px;
+    -fx-pref-height: 26px;
+    -fx-max-height: 26px;
+
+    -fx-padding: 2px 3px;
+    -fx-alignment: center-left;
+}
+
+.connection-switch:hover {
+    -fx-background-color: #68686b;
+}
+
+.connection-switch:selected {
+    -fx-background-color: -theme-success;
+    -fx-alignment: center-right;
+}
+
+.connection-switch:selected:hover {
+    -fx-background-color: #42b951;
+}
+
+
+/* =========================================
+   SOHBET LİSTESİ
+   ========================================= */
+
+.conversation-panel {
+    -fx-padding: 17 0 0 0;
+}
+
+.conversation-heading {
+    -fx-padding: 0 2 5 2;
+}
+
+.conversation-list, .message-list {
     -fx-background-color: transparent;
-    -fx-padding: 8px;
-    -fx-background-radius: 5px;
-    -fx-min-width: 32px;
-    -fx-min-height: 32px;
+    -fx-background-insets: 0;
+    -fx-border-width: 0;
+    -fx-padding: 0;
 }
 
-.icon-button:hover {
-    -fx-background-color: -theme-hover;
+.conversation-list .list-cell {
+    -fx-background-color: transparent;
+    -fx-background-insets: 2 0;
+    -fx-background-radius: 12px;
+    -fx-padding: 13px 10px;
+    -fx-cursor: hand;
 }
 
-.icon {
+.conversation-list .list-cell:filled:hover {
+    -fx-background-color: #272729;
+}
+
+.conversation-list .list-cell:filled:selected {
+    -fx-background-color: -theme-selected;
+}
+
+.conversation-list .list-cell:empty {
+    -fx-background-color: transparent;
+    -fx-cursor: default;
+}
+
+.conversation-name {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.conversation-preview {
+    -fx-font-size: 14px;
+    -fx-text-fill: -theme-secondary;
+}
+
+.conversation-time {
+    -fx-font-size: 13px;
+    -fx-text-fill: -theme-secondary;
+}
+
+.unread-badge {
+    -fx-background-color: -theme-danger;
+    -fx-background-radius: 50px;
+    -fx-min-width: 22px;
+    -fx-min-height: 22px;
+    -fx-padding: 1px 6px;
+    -fx-alignment: center;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+
+/* =========================================
+   SOHBET BAŞLIĞI
+   ========================================= */
+
+.chat-header {
+    -fx-min-height: 82px;
+    -fx-pref-height: 82px;
+    -fx-padding: 0 26 0 30;
+}
+
+.chat-title, .empty-chat-title {
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.header-security {
+    -fx-font-size: 16px;
+    -fx-text-fill: -theme-text;
+}
+
+
+/* =========================================
+   MESAJ BALONLARI
+   ========================================= */
+
+.message-list {
+    -fx-padding: 24px 22px 15px 30px;
+}
+
+.message-list .list-cell,
+.message-list .list-cell:filled,
+.message-list .list-cell:filled:hover,
+.message-list .list-cell:filled:selected {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 11px 4px;
+}
+
+.message-list .list-cell:empty {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.message-bubble {
+    -fx-background-radius: 14px;
+    -fx-padding: 13px 17px 13px 20px;
+}
+
+.incoming-bubble {
+    -fx-background-color: -theme-incoming;
+}
+
+.outgoing-bubble {
+    -fx-background-color: -theme-outgoing;
+}
+
+.message-body {
+    -fx-font-size: 19px;
+    -fx-font-weight: normal;
+}
+
+.incoming-bubble .message-body {
+    -fx-text-fill: #fafafa;
+}
+
+.outgoing-bubble .message-body {
+    -fx-text-fill: #080808;
+}
+
+.message-time {
+    -fx-font-size: 13px;
+}
+
+.incoming-bubble .message-time {
+    -fx-text-fill: #c2c2c4;
+}
+
+.outgoing-bubble .message-time {
+    -fx-text-fill: #353537;
+}
+
+
+/* =========================================
+   PDF MESAJLARI
+   ========================================= */
+
+.file-bubble {
+    -fx-padding: 14px 18px 14px 24px;
+    -fx-border-width: 1px;
+    -fx-border-color: #3a3a3c;
+    -fx-border-radius: 14px;
+}
+
+.outgoing-bubble.file-bubble {
+    -fx-border-color: #e5e5e5;
+}
+
+.pdf-icon {
     -fx-fill: transparent;
-    -fx-stroke: -theme-muted;
-    -fx-stroke-width: 1.6px;
-    -fx-stroke-line-cap: round;
+    -fx-stroke: -theme-danger;
+    -fx-stroke-width: 3px;
     -fx-stroke-line-join: round;
-    -fx-scale-x: 0.85;
-    -fx-scale-y: 0.85;
+    -fx-stroke-line-cap: round;
 }
 
-.icon-button:hover .icon {
-    -fx-stroke: -theme-text;
+.file-divider {
+    -fx-min-height: 48px;
+    -fx-pref-height: 48px;
+    -fx-max-height: 48px;
+}
+
+.file-link {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+    -fx-font-size: 19px;
+    -fx-font-weight: bold;
+    -fx-underline: true;
+}
+
+.incoming-bubble .file-link {
+    -fx-text-fill: white;
+}
+
+.outgoing-bubble .file-link {
+    -fx-text-fill: #111111;
+}
+
+.file-link:hover {
+    -fx-background-color: transparent;
+    -fx-opacity: 0.75;
 }
 
 
-/* ComboBox */
+/* =========================================
+   MESAJ YAZMA ALANI
+   ========================================= */
+
+.message-input-panel {
+    -fx-padding: 10px 26px 28px 26px;
+}
+
+.composer {
+    -fx-background-color: linear-gradient(to right, #171719, #111113);
+    -fx-border-width: 1.3px;
+    -fx-border-color: #77777a;
+    -fx-border-radius: 15px;
+    -fx-background-radius: 15px;
+    -fx-padding: 10px 13px 10px 18px;
+    -fx-min-height: 66px;
+    -fx-pref-height: 66px;
+}
+
+.composer:focus-within {
+    -fx-border-color: #cccccf;
+}
+
+.text-field.composer-field,
+.text-field.composer-field:focused {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 5px 2px;
+    -fx-font-size: 18px;
+    -fx-text-fill: white;
+    -fx-prompt-text-fill: #b1b1b4;
+}
+
+.attachment-button {
+    -fx-padding: 6px;
+}
+
+.attachment-icon {
+    -fx-stroke-width: 2px;
+}
+
+.send-button {
+    -fx-background-color: white;
+    -fx-background-radius: 100px;
+
+    -fx-min-width: 44px;
+    -fx-pref-width: 44px;
+    -fx-max-width: 44px;
+
+    -fx-min-height: 44px;
+    -fx-pref-height: 44px;
+    -fx-max-height: 44px;
+
+    -fx-padding: 0 0 0 3px;
+    -fx-alignment: center;
+}
+
+.send-button:hover {
+    -fx-background-color: #dddddf;
+}
+
+.send-button:pressed {
+    -fx-background-color: #bebec1;
+}
+
+.send-icon {
+    -fx-fill: #090909;
+}
+
+
+/* =========================================
+   DOSYA TRANSFERİ
+   ========================================= */
+
+.transfer-progress-panel {
+    -fx-background-color: linear-gradient(to right, #202022, #1a1a1c);
+    -fx-border-color: #606063;
+    -fx-border-width: 1px;
+    -fx-background-radius: 14px;
+    -fx-border-radius: 14px;
+    -fx-padding: 17px 24px;
+}
+
+.transfer-file-name {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+}
+
+.transfer-file-count, .transfer-percentage {
+    -fx-font-size: 17px;
+}
+
+.transfer-progress-bar {
+    -fx-pref-height: 10px;
+    -fx-min-height: 10px;
+    -fx-max-height: 10px;
+    -fx-background-color: transparent;
+}
+
+.transfer-progress-bar .track {
+    -fx-background-color: #4b4b4e;
+    -fx-background-radius: 20px;
+    -fx-background-insets: 0;
+}
+
+.transfer-progress-bar .bar {
+    -fx-background-color: #f5f5f5;
+    -fx-background-radius: 20px;
+    -fx-background-insets: 0;
+    -fx-padding: 5px;
+}
+
+.pending-file-scroll,
+.pending-file-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.pending-file-item {
+    -fx-background-color: -theme-control;
+    -fx-background-radius: 9px;
+    -fx-padding: 7px 12px;
+}
+
+.pending-remove-button {
+    -fx-text-fill: -theme-danger;
+    -fx-font-size: 18px;
+    -fx-padding: 0 4px;
+}
+
+.pending-clear-button {
+    -fx-background-color: #2b2b2e;
+    -fx-padding: 9px 13px;
+}
+
+.pending-clear-button:hover {
+    -fx-background-color: #3b3b3e;
+}
+
+
+/* =========================================
+   BAĞLANTI AYARLARI
+   ========================================= */
+
+.settings-overlay {
+    -fx-background-color: rgba(0, 0, 0, 0.72);
+    -fx-padding: 24px;
+}
+
+.settings-card {
+    -fx-background-color: -theme-surface;
+    -fx-background-radius: 20px;
+    -fx-border-color: -theme-border;
+    -fx-border-radius: 20px;
+    -fx-padding: 24px;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.6), 35, 0.15, 0, 10);
+}
+
+.settings-scroll,
+.settings-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.connection-panel {
+    -fx-background-color: transparent;
+    -fx-padding: 4px 10px 4px 0;
+}
+
+.connection-panel .section-title {
+    -fx-font-size: 18px;
+}
+
+.group-title {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -theme-muted;
+}
+
+.field-label {
+    -fx-font-size: 14px;
+    -fx-text-fill: -theme-secondary;
+}
+
+.close-button {
+    -fx-font-size: 25px;
+    -fx-padding: 0 9px 3px 9px;
+}
+
+.text-field, .combo-box {
+    -fx-background-color: -theme-control;
+    -fx-background-radius: 9px;
+    -fx-background-insets: 0;
+    -fx-border-color: -theme-border;
+    -fx-border-radius: 9px;
+    -fx-text-fill: white;
+    -fx-prompt-text-fill: -theme-muted;
+    -fx-padding: 9px 12px;
+}
+
+.text-field:focused, .combo-box:focused {
+    -fx-border-color: #adadb1;
+}
 
 .combo-box {
-    -fx-background-color: -theme-control;
-    -fx-background-radius: 5px;
-    -fx-border-radius: 5px;
-    -fx-border-color: -theme-border;
+    -fx-padding: 3px 5px;
 }
 
-.combo-box:focused {
-    -fx-border-color: #737373;
-}
-
-.combo-box > .list-cell {
+.combo-box .list-cell {
+    -fx-background-color: transparent;
     -fx-text-fill: -theme-text;
-    -fx-padding: 8px 10px;
-}
-
-.combo-box .arrow {
-    -fx-background-color: -theme-muted;
 }
 
 .combo-box-popup .list-view {
@@ -219,337 +659,73 @@
 
 .combo-box-popup .list-cell {
     -fx-background-color: -theme-control;
-    -fx-text-fill: -theme-text;
-    -fx-padding: 8px 10px;
+    -fx-text-fill: white;
+    -fx-padding: 9px 12px;
 }
 
 .combo-box-popup .list-cell:hover,
-.combo-box-popup .list-cell:selected {
-    -fx-background-color: #383838;
+.combo-box-popup .list-cell:filled:selected {
+    -fx-background-color: #414144;
+}
+
+.combo-box .arrow {
+    -fx-background-color: #dddddd;
 }
 
 
-/* İstemci ID alanı */
+/* =========================================
+   KAYDIRMA ÇUBUKLARI
+   ========================================= */
 
-.id-container {
-    -fx-background-color: -theme-control;
-    -fx-background-radius: 5px;
-    -fx-border-radius: 5px;
-    -fx-border-color: -theme-border;
-    -fx-padding: 2px;
-}
-
-.id-field,
-.id-field:focused {
-    -fx-background-color: transparent;
-    -fx-border-color: transparent;
-    -fx-font-size: 12px;
-}
-
-
-/* Sohbet listesi */
-
-.list-view {
-    -fx-background-color: transparent;
-    -fx-border-color: transparent;
-    -fx-padding: 0;
-}
-
-.list-cell {
-    -fx-background-color: transparent;
-    -fx-text-fill: -theme-text;
-    -fx-padding: 12px 10px;
-    -fx-background-radius: 5px;
-}
-
-.list-cell:filled:hover {
-    -fx-background-color: -theme-hover;
-}
-
-.list-cell:filled:selected {
-    -fx-background-color: #303030;
-}
-
-
-/* Aktif sohbet başlığı */
-
-.chat-header {
-    -fx-background-color: -theme-background;
-    -fx-padding: 16px 22px;
-    -fx-border-color: transparent transparent -theme-border transparent;
-}
-
-
-/* Mesaj geçmişi */
-
-.message-scroll-pane {
-    -fx-background-color: transparent;
-    -fx-border-color: transparent;
-    -fx-padding: 0;
-}
-
-.message-scroll-pane > .viewport {
-    -fx-background-color: -theme-background;
-}
-
-.message-container {
-    -fx-background-color: -theme-background;
-    -fx-padding: 20px 24px;
-}
-
-
-/* Boş sohbet ekranı */
-
-.empty-chat-icon {
-    -fx-background-color: -theme-surface;
-    -fx-background-radius: 18px;
-    -fx-border-radius: 18px;
-    -fx-border-color: -theme-border;
-}
-
-.large-icon {
-    -fx-fill: transparent;
-    -fx-stroke: -theme-muted;
-    -fx-stroke-width: 1.5px;
-    -fx-stroke-line-cap: round;
-    -fx-stroke-line-join: round;
-    -fx-scale-x: 1.4;
-    -fx-scale-y: 1.4;
-}
-
-.empty-chat-title {
-    -fx-font-size: 21px;
-    -fx-font-weight: bold;
-}
-
-
-/* Mesaj oluşturma alanı */
-
-.message-input-panel {
-    -fx-padding: 12px 24px 20px 24px;
-    -fx-background-color: -theme-background;
-}
-
-.composer {
-    -fx-background-color: -theme-surface;
-    -fx-background-radius: 16px;
-    -fx-border-radius: 16px;
-    -fx-border-color: -theme-border;
-    -fx-padding: 8px 10px;
-}
-
-.composer-field,
-.composer-field:focused {
-    -fx-background-color: transparent;
-    -fx-border-color: transparent;
-    -fx-padding: 10px 4px;
-}
-
-
-/* Dairesel mesaj gönderme butonu */
-
-.send-button {
-    -fx-background-color: #EDEDED;
-    -fx-background-radius: 100px;
-    -fx-padding: 0;
-    -fx-min-width: 36px;
-    -fx-min-height: 36px;
-    -fx-pref-width: 36px;
-    -fx-pref-height: 36px;
-    -fx-max-width: 36px;
-    -fx-max-height: 36px;
-}
-
-.send-button:hover {
-    -fx-background-color: #D4D4D4;
-}
-
-.send-icon {
-    -fx-fill: transparent;
-    -fx-stroke: #171717;
-    -fx-stroke-width: 2px;
-    -fx-stroke-line-cap: round;
-    -fx-stroke-line-join: round;
-}
-
-
-/* Kaydırma çubukları */
-
-.scroll-bar {
+.scroll-bar, .scroll-bar .track {
     -fx-background-color: transparent;
 }
 
-.scroll-bar .track {
-    -fx-background-color: transparent;
+.scroll-bar:vertical {
+    -fx-pref-width: 8px;
+}
+
+.scroll-bar:horizontal {
+    -fx-pref-height: 8px;
 }
 
 .scroll-bar .thumb {
-    -fx-background-color: #404040;
-    -fx-background-radius: 8px;
+    -fx-background-color: #38383b;
+    -fx-background-radius: 10px;
 }
 
 .scroll-bar .thumb:hover {
-    -fx-background-color: #595959;
+    -fx-background-color: #5b5b60;
 }
 
 .scroll-bar .increment-button,
-.scroll-bar .decrement-button {
-    -fx-padding: 0;
-    -fx-background-color: transparent;
-}
-
+.scroll-bar .decrement-button,
 .scroll-bar .increment-arrow,
 .scroll-bar .decrement-arrow {
+    -fx-background-color: transparent;
     -fx-padding: 0;
 }
 
 
-/* Alt durum çubuğu */
-
-.status-bar {
-    -fx-background-color: -theme-sidebar;
-    -fx-padding: 7px 16px;
-    -fx-border-color: -theme-border transparent transparent transparent;
-}
-
-.status-bar .label {
-    -fx-font-size: 11px;
-    -fx-text-fill: -theme-muted;
-}
-
-
-/* Araç ipuçları */
+/* =========================================
+   BİLDİRİMLER
+   ========================================= */
 
 .tooltip {
-    -fx-background-color: #303030;
-    -fx-text-fill: -theme-text;
-    -fx-background-radius: 5px;
-    -fx-font-size: 12px;
+    -fx-background-color: #303033;
+    -fx-background-radius: 7px;
+    -fx-text-fill: white;
+    -fx-font-size: 13px;
     -fx-padding: 7px 10px;
 }
 
-/* Message bubbles */
-
-.message-bubble {
-    -fx-padding: 10 14;
-    -fx-background-radius: 14;
-    -fx-background-color: #242424;
-}
-
-.outgoing-bubble {
-    -fx-background-color: #363636;
-}
-
-.incoming-bubble {
-    -fx-background-color: #242424;
-}
-
-.message-bubble .label {
-    -fx-text-fill: #EDEDED;
-}
-
-.message-bubble .secondary-text {
-    -fx-text-fill: #969696;
-    -fx-font-size: 11px;
-}
-
-/* PDF cards */
-
-.message-bubble .button {
-    -fx-background-color: #303030;
-    -fx-text-fill: #EDEDED;
-}
-
-.message-bubble .button:hover {
-    -fx-background-color: #404040;
-}
-
-/* Gönderilmeyi bekleyen dosyalar */
-
-.pending-file-scroll {
-    -fx-background-color: transparent;
-    -fx-background: transparent;
-    -fx-padding: 0 0 8 0;
-    -fx-pref-height: 62px;
-}
-
-.pending-file-scroll > .viewport {
-    -fx-background-color: transparent;
-}
-
-.pending-file-item {
+.dialog-pane {
     -fx-background-color: -theme-surface;
-    -fx-background-radius: 10px;
-    -fx-border-color: -theme-border;
-    -fx-border-radius: 10px;
-    -fx-padding: 6px 10px;
 }
 
-.pending-remove-button {
-    -fx-background-color: transparent;
-    -fx-text-fill: -theme-muted;
-    -fx-font-size: 16px;
-    -fx-padding: 0 4px;
-    -fx-cursor: hand;
-}
-
-.pending-remove-button:hover {
-    -fx-text-fill: -theme-danger;
-}
-
-.pending-clear-button {
-    -fx-background-color: transparent;
-    -fx-text-fill: -theme-muted;
-    -fx-font-size: 12px;
-    -fx-cursor: hand;
-}
-
-.pending-clear-button:hover {
-    -fx-text-fill: -theme-danger;
-}
-
-/* Dosya transferi ilerleme paneli */
-
-.transfer-progress-panel {
-    -fx-background-color: -theme-surface;
-    -fx-background-radius: 12px;
-    -fx-border-color: -theme-border;
-    -fx-border-radius: 12px;
-    -fx-padding: 12px 16px;
-}
-
-.transfer-file-name {
-    -fx-text-fill: -theme-text;
-    -fx-font-size: 13px;
-    -fx-font-weight: bold;
-}
-
-.transfer-file-count {
-    -fx-text-fill: -theme-muted;
-    -fx-font-size: 12px;
-}
-
-.transfer-percentage {
-    -fx-text-fill: -theme-text;
-    -fx-font-size: 13px;
-    -fx-font-weight: bold;
-}
-
-.transfer-progress-bar {
-    -fx-pref-height: 6px;
-    -fx-min-height: 6px;
-    -fx-max-height: 6px;
-}
-
-.transfer-progress-bar > .track {
-    -fx-background-color: -theme-border;
-    -fx-background-radius: 10px;
-    -fx-background-insets: 0;
-}
-
-.transfer-progress-bar > .bar {
-    -fx-background-color: #E5E5E5;
-    -fx-background-radius: 10px;
-    -fx-background-insets: 0;
-    -fx-padding: 3px;
+.dialog-pane .button {
+    -fx-background-color: -theme-outgoing;
+    -fx-text-fill: #111111;
+    -fx-background-radius: 8px;
+    -fx-padding: 8px 20px;
 }

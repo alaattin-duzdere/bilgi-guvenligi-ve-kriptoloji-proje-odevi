@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.SVGPath?>
+
+<VBox xmlns="http://javafx.com/javafx/25"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="securechat.client.ui.controller.ConnectionPanelController"
+      prefWidth="260"
+      minWidth="240"
+      spacing="16"
+      styleClass="connection-panel">
+
+    <Label text="Bağlantı"
+           styleClass="section-title"/>
+
+    <!-- Sunucu bilgileri -->
+
+    <VBox spacing="8">
+
+        <Label text="SUNUCU"
+               styleClass="group-title"/>
+
+        <Label text="Sunucu adresi"
+               styleClass="field-label"/>
+
+        <TextField fx:id="hostField"
+                   text="127.0.0.1"/>
+
+        <Label text="Port"
+               styleClass="field-label"/>
+
+        <TextField fx:id="portField"
+                   text="5000"/>
+
+    </VBox>
+
+    <!-- Kullanıcı bilgileri -->
+
+    <VBox spacing="8">
+
+        <Label text="KİMLİK"
+               styleClass="group-title"/>
+
+        <TextField fx:id="displayNameField"
+                   promptText="Kullanıcı adı"/>
+
+    </VBox>
+
+    <!-- Kriptografi ayarları -->
+
+    <VBox spacing="8">
+
+        <Label text="KRİPTOGRAFİ"
+               styleClass="group-title"/>
+
+        <Label text="İletişim modu"
+               styleClass="field-label"/>
+
+        <ComboBox fx:id="communicationModeBox"
+                  promptText="Mod seç"
+                  maxWidth="Infinity"/>
+
+        <Label text="Anahtar değişimi"
+               styleClass="field-label"/>
+
+        <ComboBox fx:id="keyExchangeBox"
+                  promptText="Algoritma seç"
+                  maxWidth="Infinity"/>
+
+        <Label text="AES uygulaması"
+               styleClass="field-label"/>
+
+        <ComboBox fx:id="aesImplementationBox"
+                  promptText="Uygulama seç"
+                  maxWidth="Infinity"/>
+
+    </VBox>
+
+    <!-- Bağlantı işlemleri -->
+
+    <VBox spacing="6">
+
+        <Button fx:id="connectButton"
+                text="Bağlan"
+                maxWidth="Infinity"
+                styleClass="primary-button"/>
+
+        <Button fx:id="disconnectButton"
+                text="Bağlantıyı kes"
+                disable="true"
+                maxWidth="Infinity"
+                styleClass="danger-button"/>
+
+    </VBox>
+
+    <Region VBox.vgrow="ALWAYS"/>
+
+    <!-- Oturum bilgileri -->
+
+    <VBox spacing="8">
+
+        <Label text="OTURUM"
+               styleClass="group-title"/>
+
+        <HBox alignment="CENTER_LEFT"
+              spacing="4"
+              styleClass="id-container">
+
+            <TextField fx:id="clientIdField"
+                       editable="false"
+                       promptText="İstemci ID'si"
+                       HBox.hgrow="ALWAYS"
+                       styleClass="id-field"/>
+
+            <Button fx:id="copyClientIdButton"
+                    disable="true"
+                    styleClass="icon-button">
+
+                <graphic>
+                    <SVGPath styleClass="icon"
+                             content="M8 8 H20 V20 H8 Z M16 8 V4 H4 V16 H8"/>
+                </graphic>
+
+                <tooltip>
+                    <Tooltip text="ID'yi kopyala"/>
+                </tooltip>
+
+            </Button>
+
+        </HBox>
+
+    </VBox>
+
+</VBox>
