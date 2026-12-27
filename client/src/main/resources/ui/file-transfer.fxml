@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.SVGPath?>
+
+<VBox xmlns="http://javafx.com/javafx/25"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="securechat.client.ui.controller.FileTransferController"
+      spacing="10">
+
+    <VBox fx:id="transferProgressPanel"
+          visible="false"
+          managed="false"
+          styleClass="transfer-progress-panel">
+
+        <HBox alignment="CENTER_LEFT"
+              spacing="20">
+
+            <SVGPath styleClass="pdf-icon"
+                     content="M3 2 H17 L27 12 V34 H3 Z M17 2 V12 H27"/>
+
+            <Region styleClass="file-divider"/>
+
+            <VBox spacing="13"
+                  HBox.hgrow="ALWAYS">
+
+                <HBox alignment="CENTER_LEFT"
+                      spacing="18">
+
+                    <Label fx:id="transferFileNameLabel"
+                           minWidth="0"
+                           maxWidth="Infinity"
+                           HBox.hgrow="ALWAYS"
+                           styleClass="transfer-file-name"/>
+
+                    <Label fx:id="transferFileCountLabel"
+                           styleClass="transfer-file-count"/>
+
+                    <Region prefWidth="24"/>
+
+                    <Label fx:id="transferPercentageLabel"
+                           minWidth="55"
+                           alignment="CENTER_RIGHT"
+                           styleClass="transfer-percentage"/>
+
+                </HBox>
+
+                <ProgressBar fx:id="transferProgressBar"
+                             progress="0"
+                             maxWidth="Infinity"
+                             styleClass="transfer-progress-bar"/>
+
+            </VBox>
+
+        </HBox>
+
+    </VBox>
+
+    <HBox fx:id="pendingFilePanel"
+          alignment="CENTER_LEFT"
+          visible="false"
+          managed="false"
+          spacing="10">
+
+        <ScrollPane fitToHeight="true"
+                    hbarPolicy="AS_NEEDED"
+                    vbarPolicy="NEVER"
+                    prefHeight="55"
+                    minWidth="0"
+                    HBox.hgrow="ALWAYS"
+                    styleClass="pending-file-scroll">
+
+            <content>
+
+                <HBox fx:id="pendingFileContainer"
+                      spacing="8"
+                      alignment="CENTER_LEFT"/>
+
+            </content>
+
+        </ScrollPane>
+
+        <Button fx:id="clearFilesButton"
+                text="Tümünü kaldır"
+                styleClass="pending-clear-button"/>
+
+    </HBox>
+
+</VBox>

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.SVGPath?>
+
+<VBox xmlns="http://javafx.com/javafx/25"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="securechat.client.ui.controller.ConversationListController"
+      minHeight="0"
+      spacing="10"
+      styleClass="conversation-panel">
+
+    <HBox alignment="CENTER_LEFT"
+          styleClass="conversation-heading">
+
+        <Label text="Sohbetler"
+               styleClass="section-title"/>
+
+        <Region HBox.hgrow="ALWAYS"/>
+
+        <Button fx:id="newConversationButton"
+                disable="true"
+                styleClass="outline-button">
+
+            <graphic>
+                <SVGPath styleClass="line-icon"
+                         content="M10 1 V19 M1 10 H19"/>
+            </graphic>
+
+            <tooltip>
+                <Tooltip text="Yeni sohbet başlat"/>
+            </tooltip>
+
+        </Button>
+
+    </HBox>
+
+    <HBox fx:id="newConversationPane"
+          visible="false"
+          managed="false"
+          spacing="8">
+
+        <TextField fx:id="receiverIdField"
+                   promptText="Alıcı ID'si"
+                   minWidth="0"
+                   HBox.hgrow="ALWAYS"/>
+
+        <Button fx:id="startConversationButton"
+                text="Başlat"
+                styleClass="primary-button"/>
+
+    </HBox>
+
+    <ListView fx:id="conversationList"
+              minHeight="0"
+              VBox.vgrow="ALWAYS"
+              styleClass="conversation-list">
+
+        <placeholder>
+            <Label text="Henüz sohbet yok"
+                   styleClass="muted-text"/>
+        </placeholder>
+
+    </ListView>
+
+</VBox>

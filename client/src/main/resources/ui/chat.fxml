@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.*?>
+<?import securechat.client.ui.component.SecureChatLogo?>
+
+<StackPane xmlns="http://javafx.com/javafx/25"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="securechat.client.ui.ChatController"
+           styleClass="app-root">
+
+    <HBox>
+
+        <!-- SOL MENÜ -->
+
+        <VBox prefWidth="315"
+              minWidth="285"
+              maxWidth="350"
+              styleClass="sidebar">
+
+            <HBox alignment="CENTER_LEFT"
+                  spacing="14"
+                  styleClass="brand-header">
+
+                <SecureChatLogo/>
+
+                <Label text="SecureChat"
+                       styleClass="brand-title"/>
+
+            </HBox>
+
+            <Region styleClass="divider"/>
+
+            <fx:include fx:id="conversationList"
+                        source="conversation-list.fxml"
+                        VBox.vgrow="ALWAYS"/>
+
+            <!-- Kullanıcı bilgileri -->
+
+            <VBox spacing="14"
+                  styleClass="sidebar-footer">
+
+                <Region styleClass="divider"/>
+
+                <HBox alignment="CENTER_LEFT"
+                      spacing="14">
+
+                    <Label fx:id="userAvatar"
+                           text="?"
+                           styleClass="avatar"/>
+
+                    <VBox alignment="CENTER_LEFT"
+                          spacing="3"
+                          minWidth="0"
+                          HBox.hgrow="ALWAYS">
+
+                        <Label fx:id="userNameLabel"
+                               text="Kullanıcı"
+                               styleClass="profile-name"/>
+
+                        <Label fx:id="sessionIdLabel"
+                               text="Bağlantı yok"
+                               styleClass="secondary-text"/>
+
+                    </VBox>
+
+                    <Button fx:id="toggleConnectionPanelButton"
+                            styleClass="outline-button">
+
+                        <graphic>
+                            <SVGPath styleClass="line-icon"
+                                     content="M10 2 H14 L15 5 L18 6 L21 5 L23 9 L20 11 V14 L23 16 L21 20 L18 19 L15 21 L14 24 H10 L9 21 L6 19 L3 20 L1 16 L4 14 V11 L1 9 L3 5 L6 6 L9 5 Z M16 13 A4 4 0 1 1 8 13 A4 4 0 1 1 16 13"/>
+                        </graphic>
+
+                        <tooltip>
+                            <Tooltip text="Bağlantı ayarları"/>
+                        </tooltip>
+
+                    </Button>
+
+                </HBox>
+
+                <Region styleClass="divider"/>
+
+                <!-- Bağlantı anahtarı -->
+
+                <HBox alignment="CENTER_LEFT">
+
+                    <VBox spacing="7">
+
+                        <Label text="Bağlantı"
+                               styleClass="connection-title"/>
+
+                        <HBox spacing="9"
+                              alignment="CENTER_LEFT">
+
+                            <Circle fx:id="connectionStatusIndicator"
+                                    radius="5"
+                                    fill="#999999"/>
+
+                            <Label fx:id="connectionStatusLabel"
+                                   text="Bağlı değil"
+                                   styleClass="secondary-text"/>
+
+                        </HBox>
+
+                    </VBox>
+
+                    <Region HBox.hgrow="ALWAYS"/>
+
+                    <ToggleButton fx:id="connectionSwitch"
+                                  styleClass="connection-switch">
+
+                        <graphic>
+                            <Circle radius="10"
+                                    fill="WHITE"/>
+                        </graphic>
+
+                        <tooltip>
+                            <Tooltip text="Bağlan / Bağlantıyı kes"/>
+                        </tooltip>
+
+                    </ToggleButton>
+
+                </HBox>
+
+                <Region styleClass="divider"/>
+
+                <HBox spacing="12"
+                      alignment="CENTER_LEFT">
+
+                    <SVGPath styleClass="line-icon"
+                             content="M3 10 H21 V22 H3 Z M7 10 V7 A5 5 0 0 1 17 7 V10 M12 15 V18"/>
+
+                    <Label fx:id="securityLabel"
+                           text="Aktif bağlantı yok"
+                           wrapText="true"
+                           styleClass="security-text"/>
+
+                </HBox>
+
+            </VBox>
+
+        </VBox>
+
+        <!-- SAĞ SOHBET ALANI -->
+
+        <fx:include fx:id="messageArea"
+                    source="message-area.fxml"
+                    HBox.hgrow="ALWAYS"/>
+
+    </HBox>
+
+    <!-- AYARLAR PENCERESİ -->
+
+    <StackPane fx:id="settingsOverlay"
+               visible="false"
+               managed="false"
+               styleClass="settings-overlay">
+
+        <VBox maxWidth="390"
+              maxHeight="650"
+              spacing="12"
+              styleClass="settings-card">
+
+            <HBox alignment="CENTER_LEFT">
+
+                <Label text="Ayarlar"
+                       styleClass="section-title"/>
+
+                <Region HBox.hgrow="ALWAYS"/>
+
+                <Button fx:id="closeSettingsButton"
+                        text="×"
+                        styleClass="close-button"/>
+
+            </HBox>
+
+            <ScrollPane fitToWidth="true"
+                        hbarPolicy="NEVER"
+                        VBox.vgrow="ALWAYS"
+                        styleClass="settings-scroll">
+
+                <content>
+                    <fx:include fx:id="connectionPanel"
+                                source="connection-panel.fxml"/>
+                </content>
+
+            </ScrollPane>
+
+        </VBox>
+
+    </StackPane>
+
+</StackPane>
